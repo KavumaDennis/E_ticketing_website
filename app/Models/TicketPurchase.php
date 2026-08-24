@@ -22,23 +22,24 @@ class TicketPurchase extends Model
         'fx_source',
         'fx_at',
         'phone',
-        'payment_method', // momo, flutterwave
+        'payment_method',
         'flw_ref',
 
-        // MTN identifiers
-        'reference_id',   // UUID (X-Reference-Id)
-        'external_id',    // MTN callback identifier
+        'reference_id',
+        'external_id',
 
         'status',         // pending, paid, failed
         'paid_at',
         'promo_code_id',
         'promo_redeemed',
+        'ticket_breakdown',
     ];
 
     protected $casts = [
         'paid_at' => 'datetime',
         'fx_at' => 'datetime',
         'promo_redeemed' => 'boolean',
+        'ticket_breakdown' => 'array',
     ];
 
     /* ===================== RELATIONSHIPS ===================== */

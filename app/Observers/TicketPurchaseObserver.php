@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Models\TicketPurchase;
 use App\Models\PaymentFlag;
+use App\Models\Conversation;
 use Illuminate\Support\Facades\Schema;
 
 class TicketPurchaseObserver
@@ -47,6 +48,10 @@ class TicketPurchaseObserver
                 'reason' => implode(' | ', $reasons),
             ]);
         }
+
+        if ($ticketPurchase->status === 'paid') {
+            $this->addBuyerToEventConversation($ticketPurchase);
+        }
     }
 
     /**
@@ -57,6 +62,8 @@ class TicketPurchaseObserver
         if ($ticketPurchase->isDirty('status') && $ticketPurchase->status === 'paid') {
             $event = $ticketPurchase->event;
             $user = $ticketPurchase->user;
+
+            $this->addBuyerToEventConversation($ticketPurchase);
             
             // --- 1. Friend Activity Notification ---
             // Notify followers that this user is attending an event
@@ -153,5 +160,39 @@ class TicketPurchaseObserver
     public function forceDeleted(TicketPurchase $ticketPurchase): void
     {
         //
+    }
+
+    private function addBuyerToEventConversation(TicketPurchase $ticketPurchase): void
+    {
+        $event = $ticketPurchase->event;
+        $user = $ticketPurchase->user;
+
+        if (! $event || ! $user) {
+            return;
+        }
+
+        $conversation = Conversation::firstOrCreate([
+            'is_group' => true,
+            'event_id' => $event->id,
+        ], [
+            'name' => $event->event_name . ' Group',
+        ]);
+
+        if ($event->organizer?->user_id) {
+            $conversation->participants()->updateOrCreate([
+                'user_id' => $event->organizer->user_id,
+            ], [
+                'deleted_at' => null,
+                'role' => 'admin',
+            ]);
+        }
+
+        $conversation->participants()->updateOrCreate([
+            'user_id' => $user->id,
+        ], [
+            'deleted_at' => null,
+            'cleared_at' => null,
+            'role' => 'member',
+        ]);
     }
 }

@@ -8,11 +8,12 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 use App\Models\TicketPurchase;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, HasApiTokens;
 
     /**
      * The attributes that are mass assignable.
@@ -28,6 +29,9 @@ class User extends Authenticatable implements MustVerifyEmail
         'is_admin',
         'google_id',
         'avatar',
+        'dm_privacy_mode',
+        'status',
+        'last_seen_at',
         
     ];
 
@@ -51,6 +55,8 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'dm_privacy_mode' => 'boolean',
+            'last_seen_at' => 'datetime',
             
         ];
     }
@@ -69,6 +75,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function savedEvents()
     {
         return $this->hasMany(SavedEvent::class);
+    }
+
+    public function activeSavedEvents()
+    {
+        return $this->savedEvents()->whereHas('event', fn ($q) => $q->upcoming());
     }
 
     public function followedOrganizers()
@@ -148,6 +159,26 @@ class User extends Authenticatable implements MustVerifyEmail
     public function unreadNotificationsCount()
     {
         return $this->notifications()->whereNull('read_at')->count();
+    }
+
+    public function blockedUsers()
+    {
+        return $this->belongsToMany(User::class, 'user_blocks', 'blocker_id', 'blocked_id')->withTimestamps();
+    }
+
+    public function blockedByUsers()
+    {
+        return $this->belongsToMany(User::class, 'user_blocks', 'blocked_id', 'blocker_id')->withTimestamps();
+    }
+
+    public function hasBlocked($userId): bool
+    {
+        return $this->blockedUsers()->where('blocked_id', $userId)->exists();
+    }
+
+    public function isBlockedBy($userId): bool
+    {
+        return $this->blockedByUsers()->where('blocker_id', $userId)->exists();
     }
 
 

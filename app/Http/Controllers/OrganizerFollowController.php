@@ -35,6 +35,9 @@ class OrganizerFollowController extends Controller
             'title' => 'New Follower!',
             'message' => "{$user->first_name} is now following your organizer profile: {$organizer->business_name}.",
             'type' => 'info',
+            'related_id' => $user->id,
+            'related_type' => \App\Models\User::class,
+            'action_url' => route('user.profile', $user),
         ]);
 
         return response()->json(['status' => 'followed']);

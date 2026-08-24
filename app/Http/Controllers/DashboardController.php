@@ -23,6 +23,7 @@ class DashboardController extends Controller
     public function overview()
     {
         $user = Auth::user();
+        $this->pruneExpiredSavedEvents($user);
 
         // Trends created by user
         $trends = Trend::withCount('likes')
@@ -38,6 +39,7 @@ class DashboardController extends Controller
 
         // Saved events
         $saved = $user->savedEvents()
+            ->whereHas('event', fn ($q) => $q->upcoming())
             ->with('event.organizer')
             ->get();
 
@@ -50,7 +52,7 @@ class DashboardController extends Controller
         // Recommendations (simple logic: popular events near future)
         $recommendations = Event::with('organizer')
             ->withCount('likes')
-            ->where('event_date', '>=', now())
+            ->upcoming()
             ->orderByDesc('likes_count')
             ->take(4)
             ->get();
@@ -71,7 +73,8 @@ class DashboardController extends Controller
             ->get();
 
         // Top Categories (derived from events)
-        $topCategories = Event::select('category', \DB::raw('count(*) as event_count'))
+        $topCategories = Event::upcoming()
+            ->select('category', \DB::raw('count(*) as event_count'))
             ->groupBy('category')
             ->orderByDesc('event_count')
             ->take(6)
@@ -190,24 +193,26 @@ class DashboardController extends Controller
     // CARDS VIEW
     public function profile()
     {
+        \App\Models\Experience::where('expires_at', '<=', now())->delete();
         $user = Auth::user();
 
         $stats = [
             'events_count' => Event::whereIn(
                 'organizer_id',
                 $user->followedOrganizers()->pluck('organizer_id')
-            )->count(),
+            )->upcoming()->count(),
 
             'trends_count' => Trend::where('user_id', $user->id)->count(),
 
             'followers_count' => $user->followedOrganizers()->count(),
 
-            'saved_count' => $user->savedEvents()->count(),
+            'saved_count' => $user->savedEvents()->whereHas('event', fn ($q) => $q->upcoming())->count(),
         ];
 
         $followedOrganizersIds = $user->followedOrganizers()->pluck('organizers.id');
 
         $followedOrganizersEvents = Event::whereIn('organizer_id', $followedOrganizersIds)
+            ->upcoming()
             ->with('organizer')
             ->latest()
             ->take(8)
@@ -247,7 +252,7 @@ class DashboardController extends Controller
         }
 
         // Discovery feed events
-        $eventsQuery = Event::with('organizer');
+        $eventsQuery = Event::with('organizer')->upcoming();
 
         if ($request->filled('search')) {
             $eventsQuery->where(function ($q) use ($request) {
@@ -261,6 +266,7 @@ class DashboardController extends Controller
 
         // Saved events
         $saved = $user->savedEvents()
+            ->whereHas('event', fn ($q) => $q->upcoming())
             ->with('event.organizer')
             ->latest()
             ->get();
@@ -302,6 +308,7 @@ class DashboardController extends Controller
 
     private function getFollowedExperiencesPayload(User $user): array
     {
+        \App\Models\Experience::where('expires_at', '<=', now())->delete();
         $followedUsers = $user->following()->with('following')->get()->pluck('following')->filter();
         $followedUserIds = $followedUsers->pluck('id')->toArray();
 
@@ -335,6 +342,13 @@ class DashboardController extends Controller
             'experienceUsers' => $experienceUsers,
             'seenExperienceIds' => $seenExperienceIds,
         ];
+    }
+
+    private function pruneExpiredSavedEvents(User $user): void
+    {
+        $user->savedEvents()
+            ->whereDoesntHave('event', fn ($q) => $q->upcoming())
+            ->delete();
     }
 
 
@@ -400,13 +414,21 @@ class DashboardController extends Controller
             $event->savedBy()->detach($user->id);
             $status = 'unsaved';
         } else {
+            if (! $event->isUpcoming()) {
+                return response()->json([
+                    'error' => 'This event has expired and cannot be saved.',
+                    'saved_count' => $user->savedEvents()->whereHas('event', fn ($q) => $q->upcoming())->count(),
+                    'event_id' => $event->id,
+                ], 422);
+            }
+
             $event->savedBy()->attach($user->id);
             $status = 'saved';
         }
 
         return response()->json([
             'status' => $status,
-            'saved_count' => $user->savedEvents()->count(),
+            'saved_count' => $user->savedEvents()->whereHas('event', fn ($q) => $q->upcoming())->count(),
             'event_id' => $event->id,
         ]);
     }
@@ -454,8 +476,10 @@ class DashboardController extends Controller
     public function savedEvents()
     {
         $user = Auth::user();
+        $this->pruneExpiredSavedEvents($user);
 
         $saved = $user->savedEvents()
+            ->whereHas('event', fn ($q) => $q->upcoming())
             ->with('event.organizer')
             ->get();
 
@@ -486,9 +510,12 @@ class DashboardController extends Controller
             ->map(fn($e) => array_merge($e->toArray(), ['source' => 'ticket']));
 
         // Events the user has saved
-        $savedEventIds = $user->savedEvents()->pluck('event_id');
+        $savedEventIds = $user->savedEvents()
+            ->whereHas('event', fn ($q) => $q->upcoming())
+            ->pluck('event_id');
 
         $savedEvents = Event::with('organizer')
+            ->upcoming()
             ->whereIn('id', $savedEventIds)
             ->whereYear('event_date', $year)
             ->whereMonth('event_date', $month)

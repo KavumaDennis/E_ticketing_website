@@ -21,16 +21,44 @@ class EventCheckoutPricing
      */
     public static function compute(Event $event, string $ticketType, int $quantity, ?string $promoCodeRaw): array
     {
-        $quantity = max(1, $quantity);
+        return self::computeForSelections($event, [$ticketType => $quantity], $promoCodeRaw);
+    }
 
+    public static function computeForSelections(Event $event, array $selections, ?string $promoCodeRaw): array
+    {
         $prices = [
             'regular' => (float) ($event->regular_price ?? 0),
             'vip' => (float) ($event->vip_price ?? 0),
             'vvip' => (float) ($event->vvip_price ?? 0),
         ];
 
-        $unitPrice = $prices[$ticketType] ?? 0;
-        $grossBase = round($unitPrice * $quantity, 2);
+        $normalized = [];
+        foreach ($selections as $type => $quantity) {
+            $type = strtolower((string) $type);
+            $quantity = max(0, (int) $quantity);
+            if (!array_key_exists($type, $prices) || $quantity < 1) {
+                continue;
+            }
+            $normalized[$type] = ($normalized[$type] ?? 0) + $quantity;
+        }
+
+        if (empty($normalized)) {
+            $normalized = ['regular' => 1];
+        }
+
+        $grossBase = 0.0;
+        $breakdown = [];
+        foreach ($normalized as $type => $quantity) {
+            $unitPrice = $prices[$type] ?? 0;
+            $lineTotal = round($unitPrice * $quantity, 2);
+            $grossBase += $lineTotal;
+            $breakdown[$type] = [
+                'quantity' => $quantity,
+                'unit_price' => $unitPrice,
+                'total' => $lineTotal,
+            ];
+        }
+        $grossBase = round($grossBase, 2);
 
         $promo = PromoCode::findValidForEventCheckout($event, $promoCodeRaw);
         $discount = 0.0;
@@ -74,6 +102,9 @@ class EventCheckoutPricing
             'service_fee' => $serviceFee,
             'platform_fee_percent' => $platformFeePercent,
             'total_base' => $totalBase,
+            'breakdown' => $breakdown,
+            'total_quantity' => array_sum($normalized),
+            'primary_ticket_type' => array_key_first($normalized),
         ];
     }
 }

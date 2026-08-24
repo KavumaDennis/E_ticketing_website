@@ -145,7 +145,7 @@
                 <!-- Bottom Text + Tiny Tags -->
                 <div class="flex flex-col justify-between gap-3">
                     <h1 class="text-orange-400/60 font-medium font-mono">
-                        Lorem ipsum, dolor sit amet consectetur adipisicing elit. Animi, tempore.
+                        Build your audience, sell tickets faster, and keep payouts moving without extra admin.
                     </h1>
 
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
@@ -242,7 +242,7 @@
 
                         </div>
                         <a href="{{ route('organizer.details', $organizer->id) }}"
-                            class='p-1 flex gap-1 items-center bg-black/70 border border-green-400/15 text-sm w-fit rounded-4xl'>
+                            class='p-1 flex gap-1 items-center bg-black/70 border border-orange-400/50 text-sm w-fit rounded-4xl'>
                             <span>
                                 <p
                                     class='size-7.5 flex items-center justify-center rounded-[50%] text-black/90 bg-orange-400 border border-green-400/10 text-md'>
@@ -262,9 +262,7 @@
     <div class="p-5">
         <div class="flex flex-col gap-3">
             <h1 class="text-2xl text-white/90">Unleash Your Creativity</h1>
-            <p class="font-mono font-light text-white/60 text-sm w-full lg:w-[50%]">Lorem ipsum dolor sit amet
-                consectetur adipisicing elit. Consequuntur minima doloribus quidem reiciendis, quos alias tenetur
-                corporis commodi harum enim.</p>
+            <p class="font-mono font-light text-white/60 text-sm w-full lg:w-[50%]">Create event pages, publish updates, manage ticket tiers, and track what your audience cares about from one organizer workspace.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
@@ -289,8 +287,7 @@
                     Instant Credit
                 </div>
                 <div class="text-white/50 font-mono text-sm font-medium ">
-                    Lorem ipsum dolor sit amet consectetur adipisicing elit. Suscipit consequuntur dicta quod dolorum
-                    consectetur ducimus quibusdam dignissimos voluptatum autem libero?
+                    Accept ticket payments through trusted local and online channels, with every successful sale recorded against your event.
                 </div>
             </div>
             <div class="p-5 col-span-1 flex flex-col gap-3 rounded-2xl bg-green-400/10  border border-green-400/5">
@@ -334,8 +331,7 @@
                     Scheduled payouts
                 </div>
                 <div class="text-white/50 font-mono text-sm font-medium ">
-                    Lorem ipsum dolor sit amet consectetur adipisicing elit. Suscipit consequuntur dicta quod dolorum
-                    consectetur ducimus quibusdam dignissimos voluptatum autem libero?
+                    Request payouts, monitor payout status, and keep organizer finance records clear for your team.
                 </div>
             </div>
         </div>

@@ -21,9 +21,21 @@ class MessageSent implements ShouldBroadcastNow
 
     public function broadcastOn(): array
     {
-        return [
+        $channels = [
             new PrivateChannel('conversation.' . $this->message->conversation_id),
         ];
+
+        $conversation = $this->message->conversation;
+        if ($conversation) {
+            $participants = $conversation->participants()
+                ->where('user_id', '!=', $this->message->sender_id)
+                ->pluck('user_id');
+            foreach ($participants as $userId) {
+                $channels[] = new PrivateChannel('App.Models.User.' . $userId);
+            }
+        }
+
+        return $channels;
     }
 
     public function broadcastAs(): string
@@ -33,11 +45,36 @@ class MessageSent implements ShouldBroadcastNow
 
     public function broadcastWith(): array
     {
-        $this->message->loadMissing(['sender', 'attachments', 'event', 'replyTo.sender']);
+        $this->message->loadMissing(['sender', 'attachments', 'event', 'replyTo.sender', 'deliveries', 'reads']);
 
         $sender = $this->message->sender;
         $avatarPath = $sender?->profile_pic ?? $sender?->avatar;
         $avatarUrl = $avatarPath ? asset('storage/' . ltrim($avatarPath, '/')) : asset('default.png');
+
+        $location = null;
+        if ($this->message->type === 'location' && $this->message->body) {
+            $decoded = json_decode($this->message->body, true);
+            if (is_array($decoded) && isset($decoded['latitude'], $decoded['longitude'])) {
+                $location = [
+                    'latitude' => $decoded['latitude'],
+                    'longitude' => $decoded['longitude'],
+                    'label' => $decoded['label'] ?? null,
+                    'url' => 'https://www.google.com/maps?q=' . $decoded['latitude'] . ',' . $decoded['longitude'],
+                ];
+            }
+        }
+
+        // Compute delivery status for the recipient's perspective
+        $hasReads = $this->message->relationLoaded('reads') && $this->message->reads->isNotEmpty();
+        $hasDeliveries = $this->message->relationLoaded('deliveries') && $this->message->deliveries->isNotEmpty();
+
+        if ($hasReads) {
+            $deliveryStatus = 'seen';
+        } elseif ($hasDeliveries) {
+            $deliveryStatus = 'delivered';
+        } else {
+            $deliveryStatus = 'sent';
+        }
 
         return [
             'id' => $this->message->id,
@@ -49,8 +86,9 @@ class MessageSent implements ShouldBroadcastNow
                 'username' => $sender->username,
                 'avatar' => $avatarUrl,
             ] : null,
-            'body' => $this->message->body,
+            'body' => $this->message->type === 'location' ? ($location['label'] ?? 'Shared location') : $this->message->body,
             'type' => $this->message->type,
+            'location' => $location,
             'event' => $this->message->event ? [
                 'id' => $this->message->event->id,
                 'title' => $this->message->event->event_name,
@@ -60,6 +98,7 @@ class MessageSent implements ShouldBroadcastNow
                 'banner' => $this->message->event->event_image ? asset('storage/' . $this->message->event->event_image) : asset('default.png'),
                 'price' => $this->message->event->regular_price,
                 'url' => route('event.show', $this->message->event->id),
+                'ticket_url' => route('payment.page', ['event' => $this->message->event->id, 'ticket_type' => 'regular', 'quantity' => 1]),
             ] : null,
             'attachments' => $this->message->attachments?->map(fn ($a) => [
                 'id' => $a->id,
@@ -76,6 +115,7 @@ class MessageSent implements ShouldBroadcastNow
             ] : null,
             'created_at' => $this->message->created_at?->toIso8601String(),
             'time' => $this->message->created_at?->shortAbsoluteDiffForHumans(),
+            'delivery_status' => $deliveryStatus,
         ];
     }
 }

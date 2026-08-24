@@ -81,23 +81,23 @@
 <body>
     <div class="w-full">
         <div
-            class="grid grid-cols-6 w-full h-screen overflow-y-auto bg-black/85 bg-[url(/public/bg-img.png)] bg-cover bg-center bg-fixed  bg-blend-multiply border border-purple-400/10">
+            class="grid grid-cols-1 lg:grid-cols-6 w-full min-h-screen overflow-y-auto bg-black/85 bg-[url(/public/bg-img.png)] bg-cover bg-center bg-fixed  bg-blend-multiply border border-purple-400/10">
 
             {{-- Left Section - Form --}}
-            <div class="col-span-3 w-full p-0.5 h-full flex flex-col justify-between">
-                <div class="bg-green-400/10 border border-green-400/10 p-5 h-full flex items-center ">
+            <div class="col-span-1 lg:col-span-3 w-full p-0.5 min-h-screen lg:h-full flex flex-col justify-between">
+                <div class="bg-green-400/10 border border-green-400/10 p-4 sm:p-5 min-h-screen lg:h-full flex items-center ">
                     <form id="trend-form" x-data="{
                         title: '{{ old('title', '') }}',
                         body: '{{ old('body', '') }}',
                         taggedEvent: null
                     }" action="{{ route('trends.store') }}" method="POST"
-                        enctype="multipart/form-data" class="flex flex-col items-center gap-5 text-white/30 w-full"
+                        enctype="multipart/form-data" class="flex flex-col items-center gap-5 text-white/30 w-full max-w-2xl mx-auto"
                         @event-selected.window="taggedEvent = $event.detail.title">
                         @csrf
 
                         {{-- Header --}}
                         <div
-                            class="flex gap-2 items-center justify-center text-xs p-1 font-mono font-extrabold bg-orange-400 rounded-2xl">
+                            class="flex flex-row gap-2 items-center justify-center text-xs p-1 font-mono font-extrabold bg-orange-400 rounded-2xl text-center">
                             <p class="font-medium text-black/80 ml-1">Ready to start a new trend?</p>
                             <a href="{{ route('trends') }}"
                                 class="bg-black rounded-xl p-1 px-2 text-orange-400/80 font-medium font-mono">View
@@ -116,7 +116,7 @@
                         <div class="w-full">
                             <p class="text-white/60 font-medium ml-1 text-sm mb-2">Upload media (Choose up to 5)</p>
 
-                            <div class="grid grid-cols-5 gap-3 mb-4 p-2 border-2 border-dashed border-orange-400/30 rounded-2xl bg-black/10"
+                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4 p-1 border-2 border-dashed border-orange-400/80 rounded-2xl bg-black/10"
                                 x-data="{
                                     slots: [null, null, null, null, null],
                                     handleFile(e, index) {
@@ -241,7 +241,7 @@
 
                         {{-- Submit Button --}}
                         <button
-                            class="w-full p-3 bg-black/80 border border-green-400/20 rounded-3xl text-white/80 text-sm font-semibold hover:bg-green-400/10 transition-all mt-4">
+                            class="w-full p-3 bg-black/80 border border-orange-400/70 rounded-3xl text-center text-xs uppercase tracking-widest text-orange-400 font-bold font-mono hover:bg-green-400/10 transition-all mt-4">
                             Post Trend
                         </button>
                     </form>
@@ -249,7 +249,7 @@
             </div>
 
             {{-- Right Section - Image / Hero --}}
-            <div class="col-span-3 w-full h-full relative border border-green-400/10">
+            <div class="hidden lg:block col-span-3 w-full h-full relative border border-green-400/10">
                 <div class="w-full h-full relative overflow-hidden border border-green-400/10">
                     <div class="absolute inset-0" data-auth-slider>
                         <img src="{{ asset('img1.jpg') }}"
@@ -280,7 +280,7 @@
                             </div>
 
                             <div class="flex  gap-3 bg-orange-400 p-1 rounded-3xl">
-                                <span
+                                <button type="button" data-auth-prev
                                     class='size-8 flex justify-center items-center text-md bg-black text-orange-400 p-2 rounded-[50%]'>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -290,8 +290,8 @@
                                             d="M13 9a1 1 0 0 1-1-1V5.061a1 1 0 0 0-1.811-.75l-6.835 6.836a1.207 1.207 0 0 0 0 1.707l6.835 6.835a1 1 0 0 0 1.811-.75V16a1 1 0 0 1 1-1h2a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1z" />
                                         <path d="M20 9v6" />
                                     </svg>
-                                </span>
-                                <span
+                                </button>
+                                <button type="button" data-auth-next
                                     class='size-8 flex justify-center items-center text-md bg-black text-orange-400 p-2 rounded-[50%]'>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -301,7 +301,7 @@
                                             d="M11 9a1 1 0 0 0 1-1V5.061a1 1 0 0 1 1.811-.75l6.836 6.836a1.207 1.207 0 0 1 0 1.707l-6.836 6.835a1 1 0 0 1-1.811-.75V16a1 1 0 0 0-1-1H9a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z" />
                                         <path d="M4 9v6" />
                                     </svg>
-                                </span>
+                                </button>
                             </div>
 
                         </div>
@@ -363,8 +363,25 @@
                     show(index);
                 };
 
+                const previous = () => {
+                    index = (index - 1 + slides.length) % slides.length;
+                    show(index);
+                };
+
                 show(index);
                 timer = setInterval(next, 4800);
+
+                const frame = slider.closest('.relative');
+                frame?.querySelector('[data-auth-prev]')?.addEventListener('click', () => {
+                    clearInterval(timer);
+                    previous();
+                    timer = setInterval(next, 4800);
+                });
+                frame?.querySelector('[data-auth-next]')?.addEventListener('click', () => {
+                    clearInterval(timer);
+                    next();
+                    timer = setInterval(next, 4800);
+                });
             });
 
 

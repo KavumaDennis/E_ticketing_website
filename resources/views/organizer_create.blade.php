@@ -203,7 +203,7 @@
                         </p>
 
                     </div>
-                    <a href="{{ route('organizer.details', $organizer->id) }}" class='p-1 flex gap-1 items-center bg-black/70 border border-green-400/15 text-sm w-fit rounded-4xl'>
+                    <a href="{{ route('organizer.details', $organizer->id) }}" class='p-1 flex gap-1 items-center bg-black/70 border border-orange-400/50 text-sm w-fit rounded-4xl'>
                         <span>
                             <p class='size-7.5 flex items-center justify-center rounded-[50%] text-black/90 bg-orange-400 border border-green-400/10 text-md'>
                                 <i class="fa-solid fa-ellipsis-vertical"></i>

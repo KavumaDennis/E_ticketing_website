@@ -1,4 +1,37 @@
 @php use App\Support\ContentFormatter; @endphp
+@once
+    <div id="full-media-viewer"
+        class="fixed inset-0 z-[99999] hidden items-center justify-center bg-black/90 backdrop-blur-sm p-4">
+        <button type="button" onclick="closeFullMediaViewer()"
+            class="absolute top-4 right-4 size-10 rounded-full bg-white/10 border border-white/15 text-white hover:bg-white/20">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div id="full-media-viewer-content" class="w-full max-w-5xl max-h-[88vh] flex items-center justify-center"></div>
+    </div>
+    <script>
+        window.openFullMediaViewer = function(url, type) {
+            const viewer = document.getElementById('full-media-viewer');
+            const content = document.getElementById('full-media-viewer-content');
+            if (!viewer || !content || !url) return;
+
+            content.innerHTML = type === 'video'
+                ? `<video src="${url}" class="w-full max-h-[88vh] object-contain" controls autoplay playsinline></video>`
+                : `<img src="${url}" class="w-full max-h-[88vh] object-contain" alt="">`;
+
+            viewer.classList.remove('hidden');
+            viewer.classList.add('flex');
+        };
+
+        window.closeFullMediaViewer = function() {
+            const viewer = document.getElementById('full-media-viewer');
+            const content = document.getElementById('full-media-viewer-content');
+            if (!viewer || !content) return;
+            content.innerHTML = '';
+            viewer.classList.add('hidden');
+            viewer.classList.remove('flex');
+        };
+    </script>
+@endonce
 @foreach ($trends as $trend)
     <div class="trend-card mb-8 bg-green-400/10 border border-green-400/5 transition-all hover:border-orange-400/20 shadow-xl"
         data-id="{{ $trend->id }}">
@@ -69,8 +102,14 @@
                         @if ($media->type === 'video')
                             <video src="{{ asset('storage/' . $media->path) }}" class="w-full h-full object-cover"
                                 autoplay muted loop playsinline :x-ref="'videoPlayer' + {{ $loop->index }}"></video>
+                            <button type="button"
+                                onclick="openFullMediaViewer('{{ asset('storage/' . $media->path) }}', 'video')"
+                                class="absolute bottom-4 right-4 size-9 rounded-full bg-black/60 border border-white/10 text-white/90 hover:bg-black/80 z-20">
+                                <i class="fa-solid fa-expand"></i>
+                            </button>
                         @else
                             <img src="{{ asset('storage/' . $media->path) }}"
+                                onclick="openFullMediaViewer('{{ asset('storage/' . $media->path) }}', 'image')"
                                 class="w-full h-full object-cover transition-transform duration-700 opacity-90 group-hover/media:opacity-100"
                                 alt="{{ $trend->title }}">
                         @endif
@@ -81,8 +120,15 @@
                         @if ($trend->is_video)
                             <video src="{{ $trend->first_media_url }}" class="w-full h-full object-cover" autoplay
                                 muted loop playsinline></video>
+                            <button type="button"
+                                onclick="openFullMediaViewer('{{ $trend->first_media_url }}', 'video')"
+                                class="absolute bottom-4 right-4 size-9 rounded-full bg-black/60 border border-white/10 text-white/90 hover:bg-black/80 z-20">
+                                <i class="fa-solid fa-expand"></i>
+                            </button>
                         @else
-                            <img src="{{ $trend->first_media_url }}" class="w-full h-full object-cover"
+                            <img src="{{ $trend->first_media_url }}"
+                                onclick="openFullMediaViewer('{{ $trend->first_media_url }}', 'image')"
+                                class="w-full h-full object-cover"
                                 alt="{{ $trend->title }}">
                         @endif
                     </div>

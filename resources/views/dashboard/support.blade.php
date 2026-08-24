@@ -21,7 +21,7 @@
                     <input type="hidden" name="email" value="{{ $user->email }}">
                     
                     @if(session('success'))
-                    <div class="mb-6 p-4 bg-green-500/10 border border-green-500/20 text-green-400 rounded-3xl text-sm italic">
+                    <div class="mb-6 p-4 bg-green-500/10 border border-green-500/20 text-green-400 rounded-xl text-sm italic">
                         {{ session('success') }}
                     </div>
                     @endif
@@ -29,7 +29,7 @@
                     <div class="grid grid-cols-2 gap-6 mb-6">
                         <div>
                             <label class="block text-white/60 font-medium ml-1 text-sm mb-2">Subject</label>
-                            <select name="subject" class="w-full p-3 rounded-3xl bg-[#b0a6df]/10 outline outline-[#b0a6df]/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70">
+                            <select name="subject" class="w-full p-3 rounded-xl bg-[#b0a6df]/10 outline outline-[#b0a6df]/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70">
                                 <option value="Ticket Issue">Ticket Issue</option>
                                 <option value="Payment Problem">Payment Problem</option>
                                 <option value="Account Management">Account Management</option>
@@ -43,25 +43,25 @@
                             <div class="flex gap-2">
                                 <button type="button" @click="priority = 'Low'" 
                                         :class="priority === 'Low' ? 'border-orange-400/50 bg-[#b0a6df]/20' : ''"
-                                        class="flex-1 text-center w-full p-3 rounded-3xl bg-[#b0a6df]/10 border border-[#b0a6df]/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold transition-all">Low</button>
+                                        class="flex-1 text-center w-full p-3 rounded-xl bg-[#b0a6df]/10 border border-[#b0a6df]/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold transition-all">Low</button>
                                 <button type="button" @click="priority = 'Normal'"
                                         :class="priority === 'Normal' ? 'border-orange-400/50 bg-[#b0a6df]/20' : ''"
-                                        class="flex-1 text-center w-full p-3 rounded-3xl bg-[#b0a6df]/10 border border-[#b0a6df]/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold transition-all">Normal</button>
+                                        class="flex-1 text-center w-full p-3 rounded-xl bg-[#b0a6df]/10 border border-[#b0a6df]/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold transition-all">Normal</button>
                             </div>
                         </div>
                     </div>
                     <div class="mb-8">
                         <label class="block text-white/60 font-medium ml-1 text-sm mb-2">Details</label>
-                        <textarea name="message" rows="5" required class="w-full p-3 rounded-3xl bg-[#b0a6df]/10 outline outline-[#b0a6df]/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70" placeholder="Describe your issue..."></textarea>
+                        <textarea name="message" rows="5" required class="w-full p-3 rounded-xl bg-[#b0a6df]/10 outline outline-[#b0a6df]/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70" placeholder="Describe your issue..."></textarea>
                     </div>
-                    <button type="submit" class="w-full p-3 bg-black/80 text-white/80 font-medium font-mono text-sm border border-green-400/10 rounded-3xl hover:bg-black transition-colors">Submit Ticket</button>
+                    <button type="submit" class="w-full p-3 bg-black/80 border border-orange-400/70 rounded-3xl text-center text-xs uppercase tracking-widest text-orange-400 font-bold font-mono hover:bg-green-400/10 transition-all">Submit Ticket</button>
                 </form>
             </div>
         </div>
 
         {{-- Quick Links/FAQ --}}
         <div class="col-span-12 lg:col-span-5 space-y-6">
-            <div class="bg-green-400/10 rounded-3xl p-8">
+            <div class="bg-green-400/10 rounded-xl p-8">
                 <h3 class="text-white font-bold mb-6">Direct Support</h3>
                 <div class="space-y-4">
                     <div class="flex items-center gap-4 p-4 bg-orange-400 rounded-2xl border border-zinc-800">
@@ -81,11 +81,11 @@
                 </div>
             </div>
 
-            <div class="bg-orange-400 p-8 rounded-3xl text-black">
+            <div class="bg-orange-400 p-8 rounded-xl text-black">
                 <i class="fas fa-question-circle text-4xl mb-4"></i>
                 <h3 class="text-2xl font-black uppercase tracking-tighter">Security settings</h3>
                 <p class="text-black/70 text-sm mt-2 mb-6 font-medium">Check our most common questions before reaching out. It's usually faster!</p>
-                <a href="{{ route('user.dashboard.security') }}" class="inline-block py-3 px-6 bg-black text-white rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-zinc-800 transition-all">Settings</a>
+                <a href="{{ route('user.dashboard.security') }}" class="inline-block py-3 px-6 bg-black text-white font-mono uppercase rounded-lg text-xs font-bold tracking-widest hover:bg-zinc-800 transition-all">Settings</a>
             </div>
         </div>
     </div>

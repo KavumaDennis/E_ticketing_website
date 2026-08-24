@@ -44,13 +44,13 @@
         @endforeach
     </div>
     @else
-    <div class="py-24 bg-zinc-900/40 border border-dashed border-zinc-800 rounded-[3rem] text-center max-w-2xl mx-auto">
+    <div class="py-24 bg-zinc-900/40 border border-dashed border-zinc-800 rounded-xl text-center max-w-2xl mx-auto">
         <div class="size-20 bg-zinc-900 border border-zinc-800 rounded-3xl flex items-center justify-center mx-auto mb-6 text-zinc-700">
             <i class="far fa-heart text-3xl"></i>
         </div>
         <h3 class="text-white font-bold text-lg mb-2">Your wishlist is empty</h3>
         <p class="text-zinc-500 text-sm mb-8">Save events you don't want to miss and they'll appear here.</p>
-        <a href="{{ route('home') }}" class="inline-block px-8 py-4 bg-orange-500 text-black font-black uppercase tracking-widest rounded-2xl hover:bg-orange-400 transition-all">Discover Events</a>
+        <a href="{{ route('events') }}" class="px-3 py-2 w-fit inline-block bg-orange-400 text-black border border-white/20 text-center rounded-lg flex items-center justify-center gap-2 hover:text-white duration-150 transition-colors text-[10px] font-bold uppercase">Discover Events</a>
     </div>
     @endif
 </div>

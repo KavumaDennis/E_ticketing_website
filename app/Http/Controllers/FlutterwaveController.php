@@ -30,8 +30,9 @@ class FlutterwaveController extends Controller
     {
         $request->validate([
             'event_id' => 'required|integer',
-            'ticket_type' => 'required|in:regular,vip,vvip',
-            'quantity' => 'required|integer|min:1',
+            'ticket_type' => 'nullable|in:regular,vip,vvip',
+            'quantity' => 'nullable|integer|min:1',
+            'tickets' => 'nullable',
             'total' => 'nullable|numeric|min:0',
             'promo_code' => 'nullable|string|max:80',
             'currency' => 'nullable|string|max:5',
@@ -43,8 +44,17 @@ class FlutterwaveController extends Controller
         $event = Event::findOrFail($request->event_id);
         $txRef = 'fly-' . $event->id . '-' . Str::random(10);
 
-        $ticketType = strtolower((string) $request->ticket_type);
-        $pricing = EventCheckoutPricing::compute($event, $ticketType, (int) $request->quantity, $request->input('promo_code'));
+        $ticketSelections = $this->ticketSelectionsFromRequest($request);
+        if (empty($ticketSelections)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Please select at least one ticket.',
+            ], 422);
+        }
+
+        $pricing = EventCheckoutPricing::computeForSelections($event, $ticketSelections, $request->input('promo_code'));
+        $ticketType = $pricing['primary_ticket_type'];
+        $quantity = $pricing['total_quantity'];
         $desiredPromo = PromoCode::normalizedCode($request->input('promo_code'));
         if ($desiredPromo && ! $pricing['promo_code_id']) {
             return response()->json([
@@ -71,7 +81,7 @@ class FlutterwaveController extends Controller
             'user_id'        => auth()->id(),
             'event_id'       => $event->id,
             'ticket_type'    => $ticketType,
-            'quantity'       => $request->quantity,
+            'quantity'       => $quantity,
             'base_total'     => $calcBaseTotal,
             'service_fee'    => $serviceFee,
             'total'          => $chargeTotal,
@@ -106,6 +116,9 @@ class FlutterwaveController extends Controller
             $pct = $pricing['platform_fee_percent'];
             $purchaseData['platform_fee_percent'] = $pct === null ? null : round((float) $pct, 4);
         }
+        if (Schema::hasColumn('ticket_purchases', 'ticket_breakdown')) {
+            $purchaseData['ticket_breakdown'] = $pricing['breakdown'];
+        }
 
         $purchase = TicketPurchase::create($purchaseData);
 
@@ -118,6 +131,11 @@ class FlutterwaveController extends Controller
             'phone'        => $request->phone,
             'name'         => $request->name,
             'description'  => "Payment for " . $event->event_name . " tickets",
+            'meta' => [
+                'purchase_id' => $purchase->id,
+                'event_id' => $event->id,
+                'user_id' => auth()->id(),
+            ],
         ];
 
         $payment = $this->flutterwave->initializePayment($paymentData);
@@ -148,6 +166,31 @@ class FlutterwaveController extends Controller
                 $purchase = TicketPurchase::where('external_id', $txRef)->first();
 
                 if ($purchase) {
+                    $verifiedAmount = round((float) ($verification['data']['amount'] ?? 0), 2);
+                    $expectedAmount = round((float) $purchase->total, 2);
+                    $verifiedCurrency = strtoupper((string) ($verification['data']['currency'] ?? ''));
+                    $expectedCurrency = strtoupper((string) $purchase->currency);
+                    $verifiedTxRef = (string) ($verification['data']['tx_ref'] ?? '');
+
+                    if ($verifiedTxRef !== $purchase->external_id || $verifiedAmount !== $expectedAmount || $verifiedCurrency !== $expectedCurrency) {
+                        Log::warning('Flutterwave verification mismatch', [
+                            'purchase_id' => $purchase->id,
+                            'expected_tx_ref' => $purchase->external_id,
+                            'verified_tx_ref' => $verifiedTxRef,
+                            'expected_amount' => $expectedAmount,
+                            'verified_amount' => $verifiedAmount,
+                            'expected_currency' => $expectedCurrency,
+                            'verified_currency' => $verifiedCurrency,
+                        ]);
+
+                        $purchase->update(['status' => 'failed']);
+                        return redirect()->route('payment.page', [
+                            'event' => $purchase->event_id,
+                            'ticket_type' => $purchase->ticket_type,
+                            'quantity' => $purchase->quantity,
+                        ])->with('error', 'Payment verification failed. Please contact support if you were charged.');
+                    }
+
                     if ($purchase->status !== 'paid') {
                         $purchase->update([
                             'status'  => 'paid',
@@ -167,6 +210,12 @@ class FlutterwaveController extends Controller
             }
         }
 
+        if ($txRef) {
+            TicketPurchase::where('external_id', $txRef)
+                ->where('status', 'pending')
+                ->update(['status' => 'failed']);
+        }
+
         return redirect()->route('home')->with('error', 'Payment failed or was cancelled.');
     }
 
@@ -177,27 +226,34 @@ class FlutterwaveController extends Controller
             mkdir($qrFolder, 0777, true);
         }
 
-        for ($i = 0; $i < $purchase->quantity; $i++) {
-            $ticketCode = strtoupper(Str::random(12));
-            $ticket = Ticket::create([
-                'ticket_purchase_id' => $purchase->id,
-                'event_id'           => $purchase->event_id,
-                'ticket_code'        => $ticketCode,
-                'ticket_type'        => $purchase->ticket_type,
-                'quantity'           => 1,
-            ]);
+        $breakdown = $purchase->ticket_breakdown ?: [
+            $purchase->ticket_type => ['quantity' => $purchase->quantity],
+        ];
 
-            $qrPath = "{$qrFolder}/{$ticketCode}.png";
-            $qrCode = QrCode::create($ticketCode)
-                ->setSize(300)
-                ->setMargin(10)
-                ->setEncoding(new Encoding('UTF-8'));
+        foreach ($breakdown as $type => $line) {
+            $quantity = is_array($line) ? (int) ($line['quantity'] ?? 0) : (int) $line;
+            for ($i = 0; $i < $quantity; $i++) {
+                $ticketCode = strtoupper(Str::random(12));
+                $ticket = Ticket::create([
+                    'ticket_purchase_id' => $purchase->id,
+                    'event_id'           => $purchase->event_id,
+                    'ticket_code'        => $ticketCode,
+                    'ticket_type'        => $type,
+                    'quantity'           => 1,
+                ]);
 
-            (new PngWriter())
-                ->write($qrCode)
-                ->saveToFile($qrPath);
+                $qrPath = "{$qrFolder}/{$ticketCode}.png";
+                $qrCode = QrCode::create($ticketCode)
+                    ->setSize(300)
+                    ->setMargin(10)
+                    ->setEncoding(new Encoding('UTF-8'));
 
-            $ticket->update(['qr_code_path' => "storage/qrcodes/{$ticketCode}.png"]);
+                (new PngWriter())
+                    ->write($qrCode)
+                    ->saveToFile($qrPath);
+
+                $ticket->update(['qr_code_path' => "storage/qrcodes/{$ticketCode}.png"]);
+            }
         }
 
         // Notify User
@@ -206,6 +262,9 @@ class FlutterwaveController extends Controller
             'title' => 'Tickets Confirmed!',
             'message' => "Your payment for {$purchase->event->event_name} was successful. Your tickets are ready!",
             'type' => 'success',
+            'related_id' => $purchase->id,
+            'related_type' => TicketPurchase::class,
+            'action_url' => route('ticket.view', $purchase),
         ]);
 
         // Notify Organizer
@@ -214,8 +273,43 @@ class FlutterwaveController extends Controller
             'title' => 'Ticket Sale!',
             'message' => "Someone just purchased {$purchase->quantity} ticket(s) for your event: {$purchase->event->event_name}.",
             'type' => 'success',
+            'related_id' => $purchase->event_id,
+            'related_type' => Event::class,
+            'action_url' => route('event.show', $purchase->event_id),
         ]);
 
         \App\Jobs\SendTicketNotifications::dispatchSync($purchase);
+    }
+
+    private function ticketSelectionsFromRequest(Request $request): array
+    {
+        $allowed = ['regular', 'vip', 'vvip'];
+        $selections = [];
+        $tickets = $request->input('tickets');
+
+        if (is_string($tickets)) {
+            $decoded = json_decode($tickets, true);
+            $tickets = is_array($decoded) ? $decoded : [];
+        }
+
+        if (is_array($tickets)) {
+            foreach ($tickets as $type => $quantity) {
+                $type = strtolower((string) $type);
+                $quantity = (int) $quantity;
+                if (in_array($type, $allowed, true) && $quantity > 0) {
+                    $selections[$type] = $quantity;
+                }
+            }
+        }
+
+        if (empty($selections)) {
+            $ticketType = strtolower((string) $request->ticket_type);
+            $quantity = (int) $request->quantity;
+            if (in_array($ticketType, $allowed, true) && $quantity > 0) {
+                $selections[$ticketType] = $quantity;
+            }
+        }
+
+        return $selections;
     }
 }

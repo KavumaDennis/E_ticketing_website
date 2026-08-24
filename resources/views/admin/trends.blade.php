@@ -25,14 +25,14 @@
                         <img src="{{ $trend->first_media_url }}" class="w-12 h-12 rounded-lg object-cover bg-zinc-800">
                         @endif
                         <div>
-                            <div class="font-medium text-white/80">{{ $trend->title }}</div>
-                            <div class="text-xs text-zinc-500 mt-1">{{ Str::limit($trend->body, 50) }}</div>
+                            <div class="font-medium text-sm text-orange-400/80">{{ $trend->title }}</div>
+                            <div class="text-xs text-zinc-400 mt-1">{{ Str::limit($trend->body, 50) }}</div>
                         </div>
                     </td>
-                    <td class="px-6 py-4 text-zinc-400 font-bold text-sm">
+                    <td class="px-6 py-4 text-zinc-300 font-medium text-sm">
                         {{ $trend->user->first_name }} {{ $trend->user->last_name }}
                     </td>
-                    <td class="px-6 py-4 text-zinc-400 font-bold text-sm">
+                    <td class="px-6 py-4 text-zinc-300 font-medium text-sm">
                         {{ $trend->event->event_name ?? 'None' }}
                     </td>
                     <td class="py-4">

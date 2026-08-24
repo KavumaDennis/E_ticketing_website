@@ -18,7 +18,7 @@ class DiscoveryController extends Controller
 
         if ($isSearching) {
             $eventsQuery = Event::with('organizer')
-                ->whereDate('event_date', '>=', now());
+                ->upcoming();
 
             if ($q !== '') {
                 $eventsQuery->where(function ($query) use ($q) {
@@ -51,7 +51,7 @@ class DiscoveryController extends Controller
             }
         } else {
             $events = Event::with('organizer')
-                ->whereDate('event_date', '>=', now())
+                ->upcoming()
                 ->orderBy('event_date')
                 ->get();
 

@@ -4,20 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Services\FlutterwaveService;
-use App\Services\MtnService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Log;
 
 class BoostController extends Controller
 {
     protected $flutterwave;
-    protected $mtn;
 
-    public function __construct(FlutterwaveService $flutterwave, MtnService $mtn)
+    public function __construct(FlutterwaveService $flutterwave)
     {
         $this->flutterwave = $flutterwave;
-        $this->mtn = $mtn;
     }
 
     public function selectPlan(Event $event)
@@ -38,8 +34,7 @@ class BoostController extends Controller
     {
         $request->validate([
             'plan' => 'required|in:24_hours,7_days,30_days',
-            'payment_method' => 'required|in:momo,flutterwave',
-            'phone' => 'required_if:payment_method,momo',
+            'payment_method' => 'required|in:flutterwave',
         ]);
 
         if ($event->organizer->user_id !== auth()->id()) {
@@ -55,56 +50,24 @@ class BoostController extends Controller
         }
         $txRef = 'boost-' . $event->id . '-' . $request->plan . '-' . Str::random(6);
 
-        if ($request->payment_method === 'momo') {
-            try {
-                $referenceId = $this->mtn->requestPayment(
-                    $request->phone,
-                    $amount,
-                    $txRef
-                );
+        $paymentData = [
+            'tx_ref'       => $txRef,
+            'amount'       => $amount,
+            'currency'     => 'UGX',
+            'redirect_url' => route('boost.callback'),
+            'email'        => auth()->user()->email,
+            'phone'        => auth()->user()->phone,
+            'name'         => auth()->user()->first_name . ' ' . auth()->user()->last_name,
+            'description'  => "Boosting event: " . $event->event_name . " (" . $request->plan . ")",
+        ];
 
-                if (str_starts_with($referenceId, 'error:')) {
-                    return back()->with('error', 'MTN Error: ' . $referenceId);
-                }
+        $payment = $this->flutterwave->initializePayment($paymentData);
 
-                session([
-                    'boost_payment' => [
-                        'reference_id' => $referenceId,
-                        'tx_ref' => $txRef,
-                        'event_id' => $event->id,
-                        'plan' => $request->plan,
-                    ],
-                ]);
-
-                return view('dashboard.boost.waiting-momo', [
-                    'event' => $event,
-                    'txRef' => $txRef,
-                ]);
-
-            } catch (\Exception $e) {
-                return back()->with('error', 'Boost initialization failed: ' . $e->getMessage());
-            }
-        } else {
-            // Flutterwave
-            $paymentData = [
-                'tx_ref'       => $txRef,
-                'amount'       => $amount,
-                'currency'     => 'UGX',
-                'redirect_url' => route('boost.callback'),
-                'email'        => auth()->user()->email,
-                'phone'        => auth()->user()->phone,
-                'name'         => auth()->user()->first_name . ' ' . auth()->user()->last_name,
-                'description'  => "Boosting event: " . $event->event_name . " (" . $request->plan . ")",
-            ];
-
-            $payment = $this->flutterwave->initializePayment($paymentData);
-
-            if (isset($payment['status']) && $payment['status'] === 'success') {
-                return redirect($payment['data']['link']);
-            }
-
-            return back()->with('error', 'Flutterwave initialization failed.');
+        if (isset($payment['status']) && $payment['status'] === 'success') {
+            return redirect($payment['data']['link']);
         }
+
+        return back()->with('error', 'Flutterwave initialization failed.');
     }
 
     public function callback(Request $request)
@@ -125,39 +88,6 @@ class BoostController extends Controller
         }
 
         return redirect()->route('user.dashboard.overview')->with('error', 'Boost payment failed.');
-    }
-
-    public function momoStatus(Event $event)
-    {
-        $sessionData = session('boost_payment');
-        if (!$sessionData || ($sessionData['event_id'] ?? null) !== $event->id) {
-            return response()->json(['status' => 'error', 'message' => 'Boost session not found.'], 404);
-        }
-
-        try {
-            $status = $this->mtn->getPaymentStatus($sessionData['reference_id']);
-        } catch (\Exception $e) {
-            return response()->json(['status' => 'error', 'message' => 'Unable to check payment status.'], 500);
-        }
-
-        $remoteStatus = strtoupper($status['status'] ?? 'PENDING');
-
-        if ($remoteStatus === 'SUCCESSFUL') {
-            $this->applyBoost($sessionData['tx_ref']);
-            session()->forget('boost_payment');
-
-            return response()->json([
-                'status' => 'paid',
-                'redirect' => route('user.dashboard.events'),
-            ]);
-        }
-
-        if ($remoteStatus === 'FAILED') {
-            session()->forget('boost_payment');
-            return response()->json(['status' => 'failed']);
-        }
-
-        return response()->json(['status' => 'pending']);
     }
 
     protected function applyBoost($txRef)

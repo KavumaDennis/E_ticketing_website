@@ -1,17 +1,23 @@
+@section('title', 'Akavaako | Discover & Book Unforgettable Local Events')
+@section('meta_description', 'Discover concerts, tech summits, sports, and art shows in Uganda. Book tickets securely with Flutterwave and manage your events like a pro.')
+@section('meta_keywords', 'events kampala, uganda concerts, ticketing platform, flutterwave tickets, buy tickets online, event organizer app')
+
 <x-layout>
 
     <section class="p-5">
         <div class="flex flex-col gap-4 items-center">
             <div class="flex md:flex-row flex-col items-center gap-4">
-                <a href="" class="bg-orange-400 border border-green-400/15 text-black/80 font-medium p-2 px-3 rounded-3xl font-mono text-sm">Contact Us</a>
-                <p class="md:text-sm text-xs text-white/60 font-medium font-mono">Lorem ipsum dolor sit amet consectetur adipisicing</p>
+                <a href="{{ route('contact') }}" class="bg-orange-400 border border-green-400/15 text-black/80 font-medium p-2 px-3 rounded-3xl font-mono text-sm">Contact Us</a>
+                <p class="md:text-sm text-xs text-white/60 font-medium font-mono">Streamlined local ticketing & secure payouts</p>
             </div>
-            <div class="text-4xl lg:text-5xl tracking-wide text-center  lg:leading-15 text-white/70">
-                A ticket system that <br /> works like an <span class="text-orange-400/60">Organizer</span>
+            <div class="text-4xl lg:text-5xl tracking-wide text-center  lg:leading-15 text-white/80">
+                Discover, Host, and Experience <br /> the Pulse of <span class="text-orange-400">Local Events</span>
             </div>
-            <div class="w-[80%] lg:w-[50%] text-center text-white/50 font-light font-mono text-sm">Lorem ipsum dolor sit amet consectetur, adipisicing elit. Rem sunt suscipit cumque, ea temporibus tempore sed ipsam assumenda est labore ullam reprehenderit et reiciendis repudiandae.</div>
+            <div class="w-[80%] lg:w-[60%] text-center text-white/60 font-light font-mono text-sm">
+                Secure your entry to the hottest concerts, tech meetups, and local festivals instantly. Akavaako is the ultimate event ticketing platform built for both passionate attendees and high-growth organizers.
+            </div>
             <div class="flex items-center gap-2 bg-orange-400 p-0.5 rounded-3xl font-semibold border border-green-400/15">
-                <a href="{{{ route('organizer.create') }}}" class="px-3 p-2 text-xs font-medium font-mono bg-black/95 text-orange-400/70 rounded-3xl border border-green-400/15">Become an organizer</a>
+                <a href="{{ route('organizer.create') }}" class="px-3 p-2 text-xs font-medium font-mono bg-black/95 text-orange-400/70 rounded-3xl border border-green-400/15">Become an organizer</a>
                 <a href="{{ route('trends.create') }}" class="text-xs font-medium font-mono pr-2">Your first post</a>
             </div>
         </div>
@@ -58,8 +64,8 @@
                         <h1>All</h1>
                         <h1>Events</h1>
                     </div>
-                    <div class="md:text-xs lg:text-sm font-medium text-white/50 font-mono">
-                        <p>Discover events that match your passions, connect with like-minded individuals, and create unforgettable memories. Start exploring now!</p>
+                    <div class="md:text-xs lg:text-sm font-medium text-white/60 font-mono">
+                        <p>Uncover the best experiences happening near you. From massive music festivals and sporting tournaments to local food tours and startup pitch nights.</p>
                     </div>
                 </div>
                 <div class="h-52 md:h-38 lg:h-52 relative">
@@ -93,8 +99,8 @@
                         <h1>All</h1>
                         <h1>Trends</h1>
                     </div>
-                    <div class="md:text-xs lg:text-sm  font-medium text-white/50 font-mono">
-                        <p>Discover events that match your passions, connect with like-minded individuals, and create unforgettable memories. Start exploring now!</p>
+                    <div class="md:text-xs lg:text-sm  font-medium text-white/60 font-mono">
+                        <p>Get live updates, reviews, and event highlights directly from our community. Share your experiences, post stories, and see what is trending.</p>
                     </div>
                 </div>
                 <div class="h-52 md:h-38 lg:h-52 relative">
@@ -117,8 +123,8 @@
                 <div class="flex flex-col gap-3 md:gap-2 lg:gap-4 p-2 px-2">
                     <div class="flex justify-between">
                         <div class="flex justify-between items-center gap-3">
-                            <span class="md:px-2 lg:px-3 p-1 px-3 bg-green-400/10 border border-green-400/20 text-white/60 font-mono rounded-2xl font-medium text-xs">Blur</span>
-                            <span class="md:px-2 lg:px-3 p-1 px-3 bg-green-400/10 border border-green-400/20 text-white/60 font-mono rounded-2xl font-medium text-xs">Blur</span>
+                            <span class="md:px-2 lg:px-3 p-1 px-3 bg-green-400/10 border border-green-400/20 text-white/60 font-mono rounded-2xl font-medium text-xs">Organizers</span>
+                            <span class="md:px-2 lg:px-3 p-1 px-3 bg-green-400/10 border border-green-400/20 text-white/60 font-mono rounded-2xl font-medium text-xs">Payouts</span>
                         </div>
                         <div class="lg:size-9 md:size-8 size-9 flex justify-center items-center rounded-[50%] bg-[#b0a6df]/90 border border-black/70 text-black/90 font-bold">
                             <i class="fa-solid fa-business-time"></i>
@@ -128,8 +134,8 @@
                         <h1>All</h1>
                         <h1>Business</h1>
                     </div>
-                    <div class="md:text-xs lg:text-sm  font-medium text-white/50 font-mono">
-                        <p>Discover events that match your passions, connect with like-minded individuals, and create unforgettable memories. Start exploring now!</p>
+                    <div class="md:text-xs lg:text-sm  font-medium text-white/60 font-mono">
+                        <p>Grow your audience and manage your ticket sales with zero upfront fees. Access instant MoMo payouts, detailed audience analytics, and smart promotion tools.</p>
                     </div>
                 </div>
                 <div class="h-52 md:h-38 lg:h-52 relative">
@@ -218,7 +224,7 @@
                             </template>
                         </div>
 
-                        <p class="text-xs text-white/50 mb-1" x-text="new Date(currentReview.created_at).toLocaleString([], { 
+                        <p class="text-xs text-white/60 mb-1" x-text="new Date(currentReview.created_at).toLocaleString([], { 
         year: 'numeric', 
         month: 'short', 
         day: '2-digit', 
@@ -244,7 +250,7 @@
                     <div class="flex items-center gap-1">
                         <label class="text-white/70">Rating:</label>
                         <div id="reviewStars" class="flex gap-1">
-                            @for ($i = 1; $i <= 5; $i++) <svg data-value="{{ $i }}" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="star cursor-pointer text-white/50">
+                            @for ($i = 1; $i <= 5; $i++) <svg data-value="{{ $i }}" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="star cursor-pointer text-white/60">
                                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                                 </svg>
                                 @endfor
@@ -372,7 +378,7 @@
                                 </a>
 
                                 @foreach($categories as $category)
-                                <a href="{{ route('home', ['category' => $category, 'search' => request('search')]) }}" class="category-filter px-3 py-1 {{ request('category') === $category ? 'bg-orange-400 text-black/90' : 'bg-black/60 text-white/70 hover:bg-orange-400/50' }} border border-green-400/15 rounded-3xl text-sm font-medium transition" data-category="{{ $category }}">
+                                <a href="{{ route('home', ['category' => $category, 'search' => request('search')]) }}" class="category-filter px-3 py-1 {{ request('category') === $category ? 'bg-orange-400 text-black/90' : 'bg-black/60 text-white/70 hover:bg-orange-400/50' }} border border-orange-400/50 rounded-3xl text-sm font-medium transition" data-category="{{ $category }}">
                                     {{ ucfirst($category) }}
                                 </a>
                                 @endforeach
@@ -482,7 +488,7 @@
                 // Reset stars
                 $('#reviewStars svg')
                     .removeClass('text-yellow-400')
-                    .addClass('text-white/50');
+                    .addClass('text-white/60');
 
                 loadReviews();
             })
@@ -510,7 +516,7 @@
 
         $('#reviewStars svg').each(function() {
             $(this).toggleClass('text-yellow-400', $(this).data('value') <= val);
-            $(this).toggleClass('text-white/50', $(this).data('value') > val);
+            $(this).toggleClass('text-white/60', $(this).data('value') > val);
         });
     });
 
@@ -519,7 +525,7 @@
 
         $('#reviewStars svg').each(function() {
             $(this).toggleClass('text-yellow-400', $(this).data('value') <= rating);
-            $(this).toggleClass('text-white/50', $(this).data('value') > rating);
+            $(this).toggleClass('text-white/60', $(this).data('value') > rating);
         });
     });
 
@@ -530,7 +536,7 @@
 
         $('#reviewStars svg').each(function() {
             $(this).toggleClass('text-yellow-400', $(this).data('value') <= val);
-            $(this).toggleClass('text-white/50', $(this).data('value') > val);
+            $(this).toggleClass('text-white/60', $(this).data('value') > val);
         });
     });
 

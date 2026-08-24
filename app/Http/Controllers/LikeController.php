@@ -40,6 +40,9 @@ class LikeController extends Controller
             'title' => 'New Like!',
             'message' => "{$user->first_name} liked your event: {$event->event_name}",
             'type' => 'info',
+            'related_id' => $event->id,
+            'related_type' => Event::class,
+            'action_url' => route('event.show', $event),
         ]);
     }
 

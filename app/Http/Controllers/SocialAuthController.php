@@ -55,7 +55,7 @@ class SocialAuthController extends Controller
             $username = strtoupper(substr($user->first_name, 0, 1)) . '_' . $user->last_name;
             session(['username' => $username]);
 
-            return redirect()->route('home');
+            return redirect()->intended(route('home'));
 
         } catch (\Exception $e) {
             return redirect()->route('show.login')->with('error', 'Something went wrong with Google Login!');

@@ -25,43 +25,18 @@ class EventsController extends Controller
     public function index(Request $request)
     {
         // Base query
-        $query = Event::query();
+        $query = Event::query()->upcoming();
 
-        // Get the event with the most likes (top event)
-        $now = now();
-        $topEvent = Event::withCount('likes')
+        // Get the current event with the most likes (top event)
+        $topEvent = Event::upcoming()
+            ->withCount('likes')
             ->with([
                 'organizer' => function ($query) {
                     $query->withCount('events'); // eager load organizer with events count
                 }
             ])
-            ->where(function ($q) use ($now) {
-                $q->whereDate('event_date', '>', $now->toDateString())
-                    ->orWhere(function ($q) use ($now) {
-                        $q->whereDate('event_date', $now->toDateString())
-                            ->where(function ($q) use ($now) {
-                                $q->whereNull('start_time')
-                                    ->orWhere('start_time', '>', $now->format('H:i:s'));
-                            });
-                    });
-            })
             ->orderByDesc('likes_count')
             ->first();
-
-        if (! $topEvent) {
-            $topEvent = Event::withCount('likes')
-                ->with([
-                    'organizer' => function ($query) {
-                        $query->withCount('events');
-                    }
-                ])
-                ->orderByDesc('likes_count')
-                ->first();
-        }
-
-        if (! $topEvent) {
-            $topEvent = Event::latest()->first();
-        }
 
 
         // Search by name or location
@@ -88,7 +63,7 @@ class EventsController extends Controller
         }
 
         // Get all categories
-        $categories = Event::select('category')->distinct()->pluck('category');
+        $categories = Event::upcoming()->select('category')->distinct()->pluck('category');
 
         return view('events', [
             'events' => $events,
@@ -99,7 +74,7 @@ class EventsController extends Controller
 
     public function categoryPage(Request $request, $category)
     {
-        $query = Event::query()->where('category', $category);
+        $query = Event::query()->upcoming()->where('category', $category);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -117,7 +92,7 @@ class EventsController extends Controller
             return view('partials.events-grid', compact('events'))->render();
         }
 
-        $categories = Event::select('category')->distinct()->pluck('category');
+        $categories = Event::upcoming()->select('category')->distinct()->pluck('category');
 
         return view('categories', [
             'events' => $events,
@@ -139,9 +114,9 @@ class EventsController extends Controller
         ])->findOrFail($id);
 
         $similarEvents = Event::with('organizer')
+            ->upcoming()
             ->where('category', $event->category)
             ->where('id', '!=', $event->id)
-            ->whereDate('event_date', '>=', now())
             ->take(5)
             ->get();
 
@@ -152,6 +127,7 @@ class EventsController extends Controller
             ->values();
 
         $alsoBoughtEvents = Event::with('organizer')
+            ->upcoming()
             ->whereIn('id', function ($query) use ($buyerUserIds) {
                 $query->select('event_id')
                     ->from('ticket_purchases')
@@ -386,7 +362,8 @@ class EventsController extends Controller
 
         $endDate = $endDate ?? $startDate;
 
-        $events = Event::whereDate('event_date', '>=', $startDate)
+        $events = Event::upcoming()
+            ->whereDate('event_date', '>=', $startDate)
             ->whereDate('event_date', '<=', $endDate)
             ->get();
 
@@ -433,7 +410,8 @@ class EventsController extends Controller
                 $label = 'Events';
         }
 
-        $events = Event::whereDate('event_date', '>=', $start->toDateString())
+        $events = Event::upcoming()
+            ->whereDate('event_date', '>=', $start->toDateString())
             ->whereDate('event_date', '<=', $end->toDateString())
             ->get();
 

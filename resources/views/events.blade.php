@@ -6,26 +6,29 @@
 
     // Tomorrow
     $tomorrow = $today->copy()->addDay();
-    $tomorrowCount = \App\Models\Event::whereDate('event_date', $tomorrow->toDateString())->count();
+    $tomorrowCount = \App\Models\Event::upcoming()->whereDate('event_date', $tomorrow->toDateString())->count();
 
     // Upcoming week (Mon - Sun)
     $weekStart = $today->copy()->startOfWeek(Carbon::MONDAY);
     $weekEnd = $today->copy()->endOfWeek(Carbon::SUNDAY);
-    $weekCount = \App\Models\Event::whereDate('event_date', '>=', $weekStart->toDateString())
+    $weekCount = \App\Models\Event::upcoming()
+        ->whereDate('event_date', '>=', $weekStart->toDateString())
         ->whereDate('event_date', '<=', $weekEnd->toDateString())
         ->count();
 
     // This weekend (Fri - Sun)
     $weekendStart = $today->copy()->next(Carbon::FRIDAY);
     $weekendEnd = $weekendStart->copy()->endOfWeek(Carbon::SUNDAY);
-    $weekendCount = \App\Models\Event::whereDate('event_date', '>=', $weekendStart->toDateString())
+    $weekendCount = \App\Models\Event::upcoming()
+        ->whereDate('event_date', '>=', $weekendStart->toDateString())
         ->whereDate('event_date', '<=', $weekendEnd->toDateString())
         ->count();
 
     // Next month
     $monthStart = $today->copy()->startOfMonth()->addMonth();
     $monthEnd = $monthStart->copy()->endOfMonth();
-    $monthCount = \App\Models\Event::whereDate('event_date', '>=', $monthStart->toDateString())
+    $monthCount = \App\Models\Event::upcoming()
+        ->whereDate('event_date', '>=', $monthStart->toDateString())
         ->whereDate('event_date', '<=', $monthEnd->toDateString())
         ->count();
 @endphp
@@ -39,7 +42,7 @@
                 <h1 class="text-2xl ml-1 text-orange-400 mt-2">
                     {{ $event->event_name }}
                 </h1>
-                <div class="grid grid-cols-3 rounded-2xl w-full bg-green-400/10 border border-green-400/10 gap-3 p-3">
+                <div class="grid grid-cols-3 rounded-2xl w-full bg-green-400/10 border border-green-400/5 gap-3 p-3">
                     <div class="col-span-1 flex flex-col justify-center items-center gap-2 text-white/60">
                         <div class="text-sm font-mono font-medium">Category</div>
                         <div class="text-orange-400/70 text-s font-medium">{{ $event->category }}</div>
@@ -172,8 +175,8 @@
 
                 <!-- Organizer Section -->
                 @if ($event->organizer)
-                    <div class="p-3 rounded-4xl border-green-400/20 bg-green-400/10 backdrop-blur-[1px]">
-                        <div class="flex justify-between items-center">
+                    <div class="p-3 rounded-4xl border border-green-400/5 bg-green-400/10 backdrop-blur-[1px]">
+                        <div class="flex justify-between items-start">
                             <div class="flex items-center gap-3">
                                 <!-- Organizer Image -->
                                 <div
@@ -190,8 +193,12 @@
 
                                 </div>
                             </div>
-                            <div class='text-orange-400/60 cursor-pointer mr-4'>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                            <button type="button" class='text-orange-400/60 p-2 rounded-full bg-white/10 border border-white/30 flex items-center justify-center cursor-pointer share-btn'
+                                data-share-url="{{ route('event.show', $event->id) }}"
+                                data-share-title="{{ $event->event_name }}"
+                                data-share-text="Book {{ $event->event_name }} on Akavaako"
+                                title="Share event">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
                                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                     stroke-linecap="round" stroke-linejoin="round"
                                     class="lucide lucide-share2-icon lucide-share-2">
@@ -201,7 +208,7 @@
                                     <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" />
                                     <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
                                 </svg>
-                            </div>
+                            </button>
 
                         </div>
 
@@ -225,13 +232,13 @@
 
                         <a href="{{ route('organizer.details', $event->organizer->id) }}">
                             <div
-                                class="w-full p-3 rounded-3xl text-white/70 text-sm font-mono bg-black/90 border border-green-400/10 text-center mt-5 font-medium hover:bg-black/95 transition cursor-pointer">
+                                class="w-full p-3 bg-black/80 border border-orange-400/70 rounded-3xl text-center text-xs uppercase tracking-widest text-orange-400 font-bold font-mono hover:bg-green-400/10 transition-all mt-5 cursor-pointer">
                                 Organizer details
                             </div>
                         </a>
                     </div>
                 @else
-                    <div class="p-5 rounded-4xl border-green-400/20 bg-green-400/10 backdrop-blur-[1px]">
+                    <div class="p-5 rounded-3xl bg-green-400/10 border border-green-400/5 backdrop-blur-[1px]">
                         <div class="text-center text-white/60">
                             <p class="text-sm">No organizer information available</p>
                         </div>
@@ -254,15 +261,14 @@
                         Trends tagging the event</p>
                     <div class="row-span-1 flex justify-between gap-5 py-3 pb-0">
                         @forelse($event->trends as $trend)
-                            <div class="flex flex-col justify-between gap-1 bg-green-400/10 p-3 rounded-3xl w-1/3">
+                            <div class="flex flex-col justify-between gap-1 border border-green-400/5 bg-green-400/10 p-3 rounded-3xl w-1/3">
                                 <h1 class='text-white/50 font-medium'>{{ $trend->title }}</h1>
                                 <p class='text-orange-400/60 font-mono font-light text-sm'>
                                     {{ $trend->user->first_name ?? 'Unknown' }} {{ $trend->user->last_name ?? '' }}
                                 </p>
                                 <p class='text-white/60 text-sm line-clamp-3'>{{ Str::limit($trend->body, 100) }}</p>
                                 <a href="{{ route('trends.show', $trend->id) }}"
-                                    class="bg-green-400/10 border border-green-400/20 text-xs rounded-2xl p-0.5 px-1 text-orange-400/50 font-mono w-fit mt-1">View
-                                    Trend</a>
+                                    class="bg-green-400/10 border border-orange-400/50 text-xs rounded-2xl p-0.5 px-1 text-orange-400/80 font-mono w-fit mt-1">View Trend</a>
                             </div>
                         @empty
                             <div class="flex flex-col justify-center items-center text-white/60 gap-1 w-full">

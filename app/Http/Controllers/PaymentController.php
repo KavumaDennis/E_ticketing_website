@@ -15,16 +15,15 @@ class PaymentController extends Controller
      */
     public function paymentPage(Request $request, Event $event, FxService $fx)
     {
-        $ticketType = strtolower((string) $request->ticket_type);
-        $quantity = (int) $request->quantity;
+        $ticketSelections = $this->ticketSelectionsFromRequest($request);
 
         // Validate inputs
-        if (!$ticketType || !$quantity || ! in_array($ticketType, ['regular', 'vip', 'vvip'], true)) {
-            return redirect()->back()->with('error', 'Please select ticket type and quantity.');
+        if (empty($ticketSelections)) {
+            return redirect()->back()->with('error', 'Please select at least one ticket.');
         }
 
         $promoInput = (string) $request->query('promo_code', '');
-        $quote = EventCheckoutPricing::compute($event, $ticketType, $quantity, $promoInput);
+        $quote = EventCheckoutPricing::computeForSelections($event, $ticketSelections, $promoInput);
         // Invalid client-supplied promo: treat as warning on page instead of silent ignore
         $promoError = PromoCode::normalizedCode($promoInput) && ! $quote['promo']
             ? 'That promo code is not valid or has expired.'
@@ -35,6 +34,10 @@ class PaymentController extends Controller
         $totalBase = $quote['total_base'];
         $grossBaseTotal = $quote['gross_base_total'];
         $discountAmount = $quote['discount_amount'];
+        $ticketBreakdown = $quote['breakdown'];
+        $quantity = $quote['total_quantity'];
+        $ticketType = $quote['primary_ticket_type'];
+        $ticketPayload = json_encode($ticketSelections);
 
         $baseCurrency = config('app.currency', 'UGX');
         $supportedCurrencies = config('monetization.supported_currencies', [$baseCurrency]);
@@ -64,7 +67,9 @@ class PaymentController extends Controller
             'currency',
             'fxRate',
             'fxProvider',
-            'supportedCurrencies'
+            'supportedCurrencies',
+            'ticketBreakdown',
+            'ticketPayload'
         ));
     }
 
@@ -87,27 +92,62 @@ class PaymentController extends Controller
     }
 
     /**
-     * Handles form submission and redirects to MoMo payment
+     * Handles form submission and redirects to the checkout page.
      */
     public function processPayment(Request $request)
     {
         $request->validate([
             'event_id' => 'required|exists:events,id',
-            'ticket_type' => 'required|in:regular,vip,vvip',
-            'quantity' => 'required|integer|min:1',
-            'phone' => 'required|string', // Add phone validation for MoMo
+            'ticket_type' => 'nullable|in:regular,vip,vvip',
+            'quantity' => 'nullable|integer|min:1',
+            'tickets' => 'nullable',
             'currency' => 'nullable|string|max:5',
             'promo_code' => 'nullable|string|max:80',
         ]);
 
         $event = Event::findOrFail($request->event_id);
 
-        return redirect()->route('payment.page', [
+        $params = array_filter([
             'event' => $event,
             'ticket_type' => $request->ticket_type,
             'quantity' => $request->quantity,
+            'tickets' => $request->tickets,
             'currency' => strtoupper((string) $request->currency),
             'promo_code' => $request->promo_code,
-        ]);
+        ], fn ($value) => filled($value));
+
+        return redirect()->route('payment.page', $params);
+    }
+
+    private function ticketSelectionsFromRequest(Request $request): array
+    {
+        $allowed = ['regular', 'vip', 'vvip'];
+        $selections = [];
+
+        $tickets = $request->input('tickets');
+        if (is_string($tickets)) {
+            $decoded = json_decode($tickets, true);
+            $tickets = is_array($decoded) ? $decoded : [];
+        }
+
+        if (is_array($tickets)) {
+            foreach ($tickets as $type => $quantity) {
+                $type = strtolower((string) $type);
+                $quantity = (int) $quantity;
+                if (in_array($type, $allowed, true) && $quantity > 0) {
+                    $selections[$type] = $quantity;
+                }
+            }
+        }
+
+        if (empty($selections)) {
+            $ticketType = strtolower((string) $request->ticket_type);
+            $quantity = (int) $request->quantity;
+            if (in_array($ticketType, $allowed, true) && $quantity > 0) {
+                $selections[$ticketType] = $quantity;
+            }
+        }
+
+        return $selections;
     }
 }

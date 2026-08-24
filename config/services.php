@@ -51,6 +51,7 @@ return [
         'public_key' => env('FLW_PUBLIC_KEY'),
         'secret_key' => env('FLW_SECRET_KEY'),
         'encryption_key' => env('FLW_ENCRYPTION_KEY'),
+        'webhook_secret' => env('FLW_WEBHOOK_SECRET_HASH'),
     ],
 
 ];

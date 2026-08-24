@@ -177,7 +177,7 @@
                 </div>
 
                 <button type="submit"
-                    class="w-full p-3 bg-black/80 border border-green-400/10 rounded-3xl text-white/70 text-sm font-medium hover:bg-black/60 transition">
+                    class="w-full p-3 bg-black/80 border border-orange-400/70 rounded-3xl text-center text-xs uppercase tracking-widest text-orange-400 font-bold font-mono hover:bg-green-400/10 transition-all">
                     Create Organizer
                 </button>
             </form>
@@ -216,7 +216,7 @@
                         </div>
 
                         <div class="flex  gap-3 bg-orange-400 p-1 rounded-3xl">
-                            <span
+                            <button type="button" data-auth-prev
                                 class='size-8 flex justify-center items-center text-md bg-black text-orange-400 p-2 rounded-[50%]'>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -226,8 +226,8 @@
                                         d="M13 9a1 1 0 0 1-1-1V5.061a1 1 0 0 0-1.811-.75l-6.835 6.836a1.207 1.207 0 0 0 0 1.707l6.835 6.835a1 1 0 0 0 1.811-.75V16a1 1 0 0 1 1-1h2a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1z" />
                                     <path d="M20 9v6" />
                                 </svg>
-                            </span>
-                            <span
+                            </button>
+                            <button type="button" data-auth-next
                                 class='size-8 flex justify-center items-center text-md bg-black text-orange-400 p-2 rounded-[50%]'>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -237,7 +237,7 @@
                                         d="M11 9a1 1 0 0 0 1-1V5.061a1 1 0 0 1 1.811-.75l6.836 6.836a1.207 1.207 0 0 1 0 1.707l-6.836 6.835a1 1 0 0 1-1.811-.75V16a1 1 0 0 0-1-1H9a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z" />
                                     <path d="M4 9v6" />
                                 </svg>
-                            </span>
+                            </button>
                         </div>
 
                     </div>
@@ -296,8 +296,25 @@
                 show(index);
             };
 
+            const previous = () => {
+                index = (index - 1 + slides.length) % slides.length;
+                show(index);
+            };
+
             show(index);
             timer = setInterval(next, 4800);
+
+            const frame = slider.closest('.relative');
+            frame?.querySelector('[data-auth-prev]')?.addEventListener('click', () => {
+                clearInterval(timer);
+                previous();
+                timer = setInterval(next, 4800);
+            });
+            frame?.querySelector('[data-auth-next]')?.addEventListener('click', () => {
+                clearInterval(timer);
+                next();
+                timer = setInterval(next, 4800);
+            });
         });
     </script>
 

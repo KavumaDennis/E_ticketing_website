@@ -27,13 +27,19 @@
                     $url = route('event.show', $notify->related_id);
                 } elseif ($notify->related_type === 'App\Models\Trend') {
                     $url = route('trends.show', $notify->related_id);
+                } elseif ($notify->related_type === 'App\Models\User') {
+                    $url = route('user.profile', $notify->related_id);
+                } elseif ($notify->related_type === 'App\Models\TicketPurchase') {
+                    $url = route('ticket.view', $notify->related_id);
+                } elseif ($notify->related_type === 'App\Models\Ticket') {
+                    $url = route('dashboard.ticket.view', $notify->related_id);
                 }
             }
         @endphp
         <div 
             id="notification-{{ $notify->id }}"
             class="bg-green-400/20 border border-green-400/20  p-4 flex gap-6 items-start hover:border-zinc-700 transition-all cursor-pointer relative group {{ $notify->read_at ? 'opacity-50' : 'border-l-4 border-l-orange-500 shadow-lg shadow-orange-500/5' }}"
-            onclick="markAsRead(this, {{ $notify->id }}, '{{ $url }}')"
+            onclick='markAsRead(this, {{ $notify->id }}, @json($url))'
         >
             <div class="size-12 rounded-2xl flex items-center justify-center shrink-0
                         {{ $notify->type === 'success' ? 'bg-green-500/10 text-green-500' : '' }}

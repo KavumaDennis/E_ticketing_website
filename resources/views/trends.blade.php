@@ -148,7 +148,7 @@
                     <h1 class="text-4xl md:w-full lg:w-[70%] text-orange-400/70">Discover, experience and at the same
                         time get the chance to create your own events</h1>
                     <div class="p-0.5 rounded-3xl bg-orange-400 w-fit mt-5 border border-green-400/15">
-                        <a class='flex gap-1 items-center'>
+                        <a href="{{ route('events.create') }}" class='flex gap-1 items-center'>
                             <p
                                 class='size-8 flex items-center justify-center rounded-[50%] text-orange-400/80 bg-black/95 border border-green-400/15 text-md'>
                                 <i class="fa-solid fa-ellipsis-vertical"></i>
@@ -344,7 +344,7 @@
                                             <h3 class="text-white/90 font-bold line-clamp-2 leading-tight mb-2">
                                                 {{ $trend->title }}</h3>
                                             <a href="{{ route('trends.show', $trend->id) }}"
-                                                class="inline-block w-fit pointer-events-auto text-[10px] font-mono font-bold uppercase py-1.5 px-3 bg-orange-400 text-black rounded-2xl hover:bg-white transition-colors">
+                                                class="inline-block w-fit pointer-events-auto text-[10px] font-mono font-bold uppercase py-1.5 px-3 bg-orange-400 text-black rounded-lg hover:bg-white transition-colors">
                                                 Exclusive Insight
                                             </a>
                                         </div>
@@ -418,7 +418,7 @@
                                             <h3 class="text-white font-bold text-lg leading-tight mb-2 line-clamp-2">
                                                 {{ $trend->title }}</h3>
                                             <a href="{{ route('trends.show', $trend->id) }}"
-                                                class="inline-block w-fit pointer-events-auto text-[10px] font-mono font-bold uppercase py-1.5 px-3 bg-orange-400 text-black rounded-2xl hover:bg-white transition-colors">
+                                                class="inline-block w-fit pointer-events-auto text-[10px] font-mono font-bold uppercase py-1.5 px-3 bg-orange-400 text-black rounded-lg hover:bg-white transition-colors">
                                                 View Details
                                             </a>
                                         </div>

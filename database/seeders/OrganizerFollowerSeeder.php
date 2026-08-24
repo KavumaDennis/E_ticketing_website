@@ -15,6 +15,10 @@ class OrganizerFollowerSeeder extends Seeder
         $users = User::pluck('id')->toArray();
         $organizers = Organizer::pluck('id')->toArray();
 
+        if (empty($users) || empty($organizers)) {
+            return;
+        }
+
         $existing = DB::table('organizer_followers')
             ->select('user_id', 'organizer_id')
             ->get()

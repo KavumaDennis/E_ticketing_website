@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Document</title>
+    <title>Checkout | Akavaako</title>
     @stack('meta')
     @vite('resources/css/app.css')
     <script src="//unpkg.com/alpinejs" defer></script>
@@ -82,10 +82,10 @@
 
 <body class="bg-black/85 bg-[url(/public/bg-img.png)] bg-cover bg-center bg-fixed  bg-blend-multiply relative"
     x-data="{ mobileMenuOpen: false }">
-    <div class="grid grid-cols-2 gap-1 p-0.5 h-screen overflow-y-auto">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-1 p-0.5 min-h-screen overflow-y-auto">
         <!-- Left Column: Purchase Form -->
         <div
-            class="bg-green-400/10 border border-green-400/10 col-span-1 h-screen overflow-y-scroll w-full p-6 shadow-lg">
+            class="bg-green-400/10 border border-green-400/10 col-span-1 min-h-screen lg:h-screen overflow-y-auto w-full p-6 shadow-lg">
             <h1 class="text-2xl text-white/70 mb-6">Complete Your Ticket Purchase</h1>
 
             <!-- Event Summary -->
@@ -102,18 +102,17 @@
                 <div class="flex items-center">
                     <span
                         class="pr-3 relative after:content-[''] flex items-center text-sm font-medium text-orange-400/70 after:bg-orange-400/80 after:absolute after:w-[3px] after:h-[12px] after:rounded-lg after:right-0">Organizer</span>
-                    <span class="pl-3 text-white/60 font-mono font-light">{{ $event->organizer->business_name }}</span>
+                    <span class="pl-3 text-white/60 font-mono font-light">{{ $event->organizer->business_name ?? 'Unknown Organizer' }}</span>
                 </div>
-                <div class="flex items-center">
+                <div class="flex items-start">
                     <span
                         class="pr-3 relative after:content-[''] flex items-center text-sm font-medium text-orange-400/70 after:bg-orange-400/80 after:absolute after:w-[3px] after:h-[12px] after:rounded-lg after:right-0">Ticket
-                        Type</span>
-                    <span class="pl-3 text-white/60 font-mono font-light">{{ ucfirst($ticketType) }}</span>
-                </div>
-                <div class="flex items-center">
-                    <span
-                        class="pr-3 relative after:content-[''] flex items-center text-sm font-medium text-orange-400/70 after:bg-orange-400/80 after:absolute after:w-[3px] after:h-[12px] after:rounded-lg after:right-0">Quantity</span>
-                    <span class="pl-3 text-white/60 font-mono font-light">{{ $quantity }}</span>
+                        Types</span>
+                    <div class="pl-3 text-white/60 font-mono font-light space-y-1">
+                        @foreach($ticketBreakdown as $type => $line)
+                            <div>{{ ucfirst($type) }} x {{ $line['quantity'] }} - {{ $baseCurrency }} {{ number_format($line['total'], 2) }}</div>
+                        @endforeach
+                    </div>
                 </div>
                 @if (!empty($promoError))
                     <div class="p-3 rounded-xl bg-red-400/10 border border-red-400/40 text-red-400 text-sm">
@@ -175,6 +174,7 @@
             <form method="get" action="{{ route('payment.page', $event) }}" class="mt-5 flex flex-col gap-2">
                 <input type="hidden" name="ticket_type" value="{{ $ticketType }}">
                 <input type="hidden" name="quantity" value="{{ $quantity }}">
+                <input type="hidden" name="tickets" value='{{ $ticketPayload }}'>
                 <input type="hidden" name="currency" value="{{ $currency }}">
                 <label class="block text-white/60 font-medium ml-1 text-sm">Promo code (optional)</label>
                 <div class="flex gap-2">
@@ -193,6 +193,7 @@
                 <input type="hidden" id="event_id" value="{{ $event->id }}">
                 <input type="hidden" id="ticket_type" value="{{ $ticketType }}">
                 <input type="hidden" id="quantity" value="{{ $quantity }}">
+                <input type="hidden" id="tickets" value='{{ $ticketPayload }}'>
                 <input type="hidden" id="promo_code" value="{{ $promoInput }}">
                 <input type="hidden" id="total" value="{{ $total }}">
                 <input type="hidden" id="base_total" value="{{ $totalBase }}">
@@ -208,22 +209,12 @@
                     placeholder="Email Address"
                     class="w-full p-3 rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70 mb-4">
 
-                <div class="grid grid-cols-3 gap-3">
-                    <div class="">
-                        <label class="block text-white/60 font-medium ml-1 text-sm mb-1">Phone Number (MoMo)</label>
-                        <input type="text" id="phone" value="{{ auth()->user()->phone ?? '' }}"
-                            placeholder="25677xxxxxxx"
-                            class="w-full p-3 rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70 mb-4">
-                    </div>
-
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div class="">
                         <label class="block text-white/60 font-medium ml-1 text-sm mb-1">Payment Method</label>
                         <select id="payment_method"
                             class="w-full p-3 rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70">
-                            <option class="text-black/70 font-medium" value="momo" selected>Choose method
-                            </option>
-                            <option class="text-black/70 font-medium" value="flutterwave">Flutterwave (Card, MoMo,
-                                Bank)
+                            <option class="text-black/70 font-medium" value="flutterwave" selected>Flutterwave (Card, Mobile Money, Bank)
                             </option>
                         </select>
                     </div>
@@ -242,14 +233,14 @@
                 </div>
 
                 <button type="button" id="payNowBtn"
-                    class="mt-6 w-full py-3 bg-orange-400 font-mono hover:bg-orange-600 transition rounded-3xl font-medium text-black/90 shadow-lg">
+                    class="mt-6 w-full p-3 bg-black/80 border border-orange-400/70 rounded-3xl text-center text-[11px] uppercase tracking-widest text-orange-400 font-bold font-mono hover:bg-green-400/10 transition-all">
                     Pay Now
                 </button>
             </form>
         </div>
 
         <!-- Right Column: Slider -->
-        <div class="col-span-1 w-full h-full relative p-0.5 border border-green-400/10">
+        <div class="hidden lg:block col-span-1 w-full h-full relative p-0.5 border border-green-400/10">
             <div class="w-full h-full relative overflow-hidden border border-green-400/10">
                 <div class="absolute inset-0" data-auth-slider>
                     <img src="{{ asset('img1.jpg') }}" class="auth-slide absolute inset-0 w-full h-full object-cover"
@@ -268,19 +259,19 @@
                     <div class="flex justify-between items-center px-3">
                         <div class="flex overflow-hidden gap-3 text-sm text-black font-medium">
                             <a href="{{ route('home') }}"
-                                class="bg-orange-400 py-2 px-3 rounded-lg border border-green-400/20 hover:bg-black hover:text-white">Home</a>
+                                class="bg-orange-400 py-2 px-3 rounded-lg border border-balck hover:bg-black hover:text-white">Home</a>
                             <a href="{{ route('events') }}"
-                                class="bg-orange-400 py-2 px-3 rounded-lg border border-green-400/20 hover:bg-black hover:text-white">Events</a>
+                                class="bg-orange-400 py-2 px-3 rounded-lg border border-black hover:bg-black hover:text-white">Events</a>
                             <a href="{{ route('contact') }}"
-                                class="bg-orange-400 py-2 px-3 rounded-lg border border-green-400/20 hover:bg-black hover:text-white">Contact</a>
+                                class="bg-orange-400 py-2 px-3 rounded-lg border border-black hover:bg-black hover:text-white">Contact</a>
                             <a href="{{ route('organizers') }}"
-                                class="bg-orange-400 py-2 px-3 rounded-lg border border-green-400/20 hover:bg-black hover:text-white">Organizer</a>
+                                class="bg-orange-400 py-2 px-3 rounded-lg border border-black hover:bg-black hover:text-white">Organizer</a>
                             <a href="{{ route('trends') }}"
-                                class="bg-orange-400 py-2 px-3 rounded-lg border border-green-400/20 hover:bg-black hover:text-white">Trends</a>
+                                class="bg-orange-400 py-2 px-3 rounded-lg border border-black hover:bg-black hover:text-white">Trends</a>
                         </div>
 
                         <div class="flex  gap-3 bg-orange-400 p-1 rounded-3xl">
-                            <span
+                            <button type="button" data-auth-prev
                                 class='size-8 flex justify-center items-center text-md bg-black text-orange-400 p-2 rounded-[50%]'>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -290,8 +281,8 @@
                                         d="M13 9a1 1 0 0 1-1-1V5.061a1 1 0 0 0-1.811-.75l-6.835 6.836a1.207 1.207 0 0 0 0 1.707l6.835 6.835a1 1 0 0 0 1.811-.75V16a1 1 0 0 1 1-1h2a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1z" />
                                     <path d="M20 9v6" />
                                 </svg>
-                            </span>
-                            <span
+                            </button>
+                            <button type="button" data-auth-next
                                 class='size-8 flex justify-center items-center text-md bg-black text-orange-400 p-2 rounded-[50%]'>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -301,7 +292,7 @@
                                         d="M11 9a1 1 0 0 0 1-1V5.061a1 1 0 0 1 1.811-.75l6.836 6.836a1.207 1.207 0 0 1 0 1.707l-6.836 6.835a1 1 0 0 1-1.811-.75V16a1 1 0 0 0-1-1H9a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z" />
                                     <path d="M4 9v6" />
                                 </svg>
-                            </span>
+                            </button>
                         </div>
 
                     </div>
@@ -325,35 +316,32 @@
     <script>
         document.getElementById('payNowBtn').addEventListener('click', async () => {
             const paymentMethod = document.getElementById('payment_method').value;
-            const phone = document.getElementById('phone').value.trim();
             const email = document.getElementById('email').value.trim();
             const name = document.getElementById('name').value.trim();
             const eventId = document.getElementById('event_id').value;
             const ticketType = document.getElementById('ticket_type').value;
             const quantity = document.getElementById('quantity').value;
+            const tickets = document.getElementById('tickets').value;
             const total = document.getElementById('total').value;
             const promoCodeEl = document.getElementById('promo_code');
             const promoCode = promoCodeEl ? promoCodeEl.value.trim() : '';
             const currency = document.getElementById('currency').value;
 
-            if (paymentMethod === 'momo' && !phone) {
-                alert('Please enter your phone number.');
-                return;
-            }
-            if (paymentMethod === 'flutterwave' && (!email || !name)) {
+            if (!email || !name) {
                 alert('Please enter your name and email.');
                 return;
             }
 
-            const url = paymentMethod === 'momo' ? '/momo/pay' : '/flutterwave/pay';
+            const url = '/flutterwave/pay';
             const payload = {
                 event_id: eventId,
                 ticket_type: ticketType,
                 quantity,
+                tickets,
                 total,
                 promo_code: promoCode || null,
                 currency,
-                phone,
+                payment_method: paymentMethod,
                 email,
                 name
             };
@@ -376,61 +364,11 @@
                     return;
                 }
 
-                if (paymentMethod === 'flutterwave' && data.status === 'success') {
+                if (data.status === 'success') {
                     window.location.href = data.link;
                     return;
                 }
-
-                if (data.referenceId && data.referenceId.startsWith('error:')) {
-                    alert('Failed to request payment: ' + data.referenceId);
-                    console.error('MTN Error:', data.referenceId);
-                    return;
-                }
-
-                if (data.status === 'success') {
-                    // Show overlay
-                    const overlay = document.createElement('div');
-                    overlay.id = 'paymentOverlay';
-                    overlay.style = `
-                position: fixed;
-                inset: 0;
-                background: rgba(0,0,0,0.8);
-                color: white;
-                font-size: 1.5rem;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                z-index: 9999;
-            `;
-                    overlay.textContent = 'Waiting for payment confirmation...';
-                    document.body.appendChild(overlay);
-
-                    // Polling function
-                    const checkPayment = async () => {
-                        try {
-                            const res = await fetch(`/momo/check/${data.purchase_id}`);
-                            const result = await res.json();
-
-                            if (result.status === 'paid') {
-                                document.getElementById('paymentOverlay')?.remove();
-                                window.location.href = result.redirect;
-                            } else if (result.status === 'failed') {
-                                alert('Payment failed. Please try again.');
-                                document.getElementById('paymentOverlay')?.remove();
-                            } else {
-                                setTimeout(checkPayment, 2000); // Pending, retry in 2s
-                            }
-                        } catch (err) {
-                            console.error('Payment check failed:', err);
-                            setTimeout(checkPayment, 5000); // Retry in 5s
-                        }
-                    };
-
-                    checkPayment();
-                } else {
-                    alert('Unexpected response: ' + JSON.stringify(data));
-                    console.log('Response:', data);
-                }
+                alert(data.message || 'Unexpected response from Flutterwave.');
             } catch (err) {
                 alert('Request failed: ' + err.message);
                 console.error(err);
@@ -481,17 +419,7 @@
         }
 
         currencySelect.addEventListener('change', async () => {
-            if (paymentMethodSelect.value === 'momo' && currencySelect.value !== baseCurrency) {
-                currencySelect.value = baseCurrency;
-            }
             await refreshFx();
-        });
-
-        paymentMethodSelect.addEventListener('change', async () => {
-            if (paymentMethodSelect.value === 'momo' && currencySelect.value !== baseCurrency) {
-                currencySelect.value = baseCurrency;
-                await refreshFx();
-            }
         });
 
 
@@ -533,8 +461,25 @@
                 show(index);
             };
 
+            const previous = () => {
+                index = (index - 1 + slides.length) % slides.length;
+                show(index);
+            };
+
             show(index);
             timer = setInterval(next, 4800);
+
+            const frame = slider.closest('.relative');
+            frame?.querySelector('[data-auth-prev]')?.addEventListener('click', () => {
+                clearInterval(timer);
+                previous();
+                timer = setInterval(next, 4800);
+            });
+            frame?.querySelector('[data-auth-next]')?.addEventListener('click', () => {
+                clearInterval(timer);
+                next();
+                timer = setInterval(next, 4800);
+            });
         });
     </script>
 </body>

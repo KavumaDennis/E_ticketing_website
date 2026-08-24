@@ -72,7 +72,7 @@
                                             <div x-show="open" x-cloak @click.away="open = false"
                                                 class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
                                                 <div
-                                                    class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl w-full max-w-md text-left shadow-2xl">
+                                                    class="bg-black/85 bg-[url(/public/bg-img.png)] bg-cover bg-center bg-fixed  bg-blend-multiply border-t-4 border-t-orange-400 border border-green-400/30 backdrop-blur-[1px]  p-6 w-full max-w-md text-left shadow-2xl">
                                                     <h3 class="text-lg font-bold text-white mb-4">Process Payout Request
                                                     </h3>
                                                     <form action="{{ route('admin.payouts.update-status', $req->id) }}"
@@ -82,7 +82,7 @@
                                                             <label
                                                                 class="block text-sm font-medium text-zinc-400 mb-2">Action</label>
                                                             <select name="status"
-                                                                class="w-full bg-black border border-zinc-800 rounded-xl px-4 py-2 text-white focus:outline-none focus:border-orange-500">
+                                                                class="p-3 w-full rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70 focus:outline-orange-500">
                                                                 <option value="processing">Mark as Processing</option>
                                                                 <option value="completed">Mark as Paid (Completed)</option>
                                                                 <option value="rejected">Reject Request</option>
@@ -93,14 +93,14 @@
                                                                 class="block text-sm font-medium text-zinc-400 mb-2">Internal
                                                                 Note</label>
                                                             <textarea name="admin_note" rows="3"
-                                                                class="w-full bg-black border border-zinc-800 rounded-xl px-4 py-2 text-white focus:outline-none focus:border-orange-500"
+                                                                class="p-3 w-full rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70 focus:outline-orange-500"
                                                                 placeholder="Transaction ID, reason for rejection, etc."></textarea>
                                                         </div>
                                                         <div class="flex justify-end gap-3">
                                                             <button type="button" @click="open = false"
-                                                                class="px-4 py-2 text-zinc-500 hover:text-white transition-colors">Cancel</button>
+                                                                class="px-4 py-2 rounded-lg bg-white/20 border border-white/50 text-white text-[10px] font-bold uppercase tracking-wider hover:bg-orange-300 transition-all text-center">Cancel</button>
                                                             <button type="submit"
-                                                                class="px-6 py-2 bg-orange-500 text-black font-bold rounded-xl hover:bg-orange-400 transition-colors">Confirm</button>
+                                                                class="px-4 py-2 rounded-lg bg-orange-400 text-black text-[10px] font-bold uppercase tracking-wider hover:bg-orange-300 transition-all text-center">Confirm</button>
                                                         </div>
                                                     </form>
                                                 </div>

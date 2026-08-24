@@ -178,35 +178,6 @@
 
                     <div class="border-t border-white/5"></div>
 
-                    {{-- Ticket Defaults --}}
-                    <div>
-                        <h3 class="text-sm font-semibold text-orange-400/80 mb-4 flex items-center gap-2">
-                             Ticket Defaults
-                        </h3>
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div class="flex flex-col gap-2">
-                                <label class="text-white/60 text-sm font-medium ml-1">Default Price (UGX)</label>
-                                <input type="number" name="default_ticket_price" value="{{ old('default_ticket_price', $organizer->default_ticket_price) }}" 
-                                       class="w-full p-3 rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70 focus:border-orange-400">
-                            </div>
-                            <div class="flex flex-col gap-2">
-                                <label class="text-white/60 text-sm font-medium ml-1">Default Quantity</label>
-                                <input type="number" name="default_ticket_quantity" value="{{ old('default_ticket_quantity', $organizer->default_ticket_quantity) }}" 
-                                       class="w-full p-3 rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70 focus:border-orange-400">
-                            </div>
-                            <div class="flex flex-col gap-2">
-                                <label class="text-white/60 text-sm font-medium ml-1">Default Type</label>
-                                <select name="default_ticket_type" class="w-full p-3 rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70 focus:border-orange-400">
-                                    <option value="Regular" {{ $organizer->default_ticket_type == 'Regular' ? 'selected' : '' }} class="bg-zinc-900">Regular</option>
-                                    <option value="VIP" {{ $organizer->default_ticket_type == 'VIP' ? 'selected' : '' }} class="bg-zinc-900">VIP</option>
-                                    <option value="VVIP" {{ $organizer->default_ticket_type == 'VVIP' ? 'selected' : '' }} class="bg-zinc-900">VVIP</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="border-t border-white/5"></div>
-
                     {{-- Branding --}}
                     <div>
                         <h3 class="text-sm font-semibold text-orange-400/80 mb-4 flex items-center gap-2">
@@ -314,7 +285,7 @@
                         </h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div class="flex flex-col gap-2">
-                                <label class="text-white/60 text-sm font-medium ml-1">MTN/Airtel Number</label>
+                                <label class="text-white/60 text-sm font-medium ml-1">Mobile Money Number</label>
                                 <input type="text" name="payout_mobile_money_number" value="{{ old('payout_mobile_money_number', $organizer->payout_mobile_money_number) }}" 
                                        placeholder="e.g. 0770000000"
                                        class="w-full p-3 rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70 focus:border-orange-400">
@@ -452,13 +423,13 @@
                         @csrf
                         <input type="email" name="email" placeholder="Enter user email address"
                                class="w-full p-3 rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70 focus:border-orange-400">
-                        <select name="role" class="p-3 rounded-2xl bg-white/5 border border-white/10 text-white focus:border-orange-400 outline-none transition-colors">
+                        <select name="role" class="px-2 h-11 rounded-lg bg-white/5 border border-white/10 text-white focus:border-orange-400 outline-none transition-colors">
                             <option value="editor" class="bg-zinc-900">Editor</option>
                             <option value="finance" class="bg-zinc-900">Finance</option>
                             <option value="support" class="bg-zinc-900">Support</option>
                             <option value="owner" class="bg-zinc-900">Owner</option>
                         </select>
-                        <button type="submit" class="px-6 py-3 bg-white/10 text-white text-sm font-bold rounded-2xl hover:bg-white/20 transition">
+                        <button type="submit" class="px-6 h-10 bg-orange-400 text-black text-xs uppercase font-mono font-bold rounded-lg hover:bg-white/20 transition">
                             Add Member
                         </button>
                     </form>

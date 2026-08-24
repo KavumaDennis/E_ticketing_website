@@ -2,20 +2,20 @@
     $isReply = $isReply ?? false;
 @endphp
 <div id="event-comment-{{ $comment->id }}"
-    class="{{ $isReply ? 'ml-6 pl-3 border-l border-white/10 ' : '' }}flex items-start gap-3 p-2 rounded-lg bg-black/50">
-    <x-user-avatar :user="$comment->user" size="w-8 h-8 rounded-full object-cover" />
+    class="{{ $isReply ? 'ml-6 bg-transparent border-t p-0 pt-2 border-orange-400 rounded-none' : 'p-2 bg-white/5 border border-orange-400/50' }} flex items-start gap-3 rounded-lg transition">
+    <x-user-avatar :user="$comment->user" size="w-8 h-8 shrink-0 border-2 border-orange-400 rounded-full object-cover" />
     <div class="flex-1 min-w-0">
         <div class="flex items-center justify-between gap-2">
-            <div class="text-white/80 text-[10px] font-bold truncate">
+            <div class="text-orange-400 font-medium text-sm  truncate">
                 {{ $comment->user?->first_name ?? 'Unknown' }}
                 {{ $comment->user?->last_name ?? '' }}
             </div>
-            <span class="text-white/30 text-[10px] whitespace-nowrap">{{ $comment->created_at->diffForHumans() }}</span>
+            <span class="bg-orange-400/10 border border-orange-400/20 p-0.5 px-2 rounded-full text-white/50 text-[10px] font-mono whitespace-nowrap">{{ $comment->created_at->diffForHumans() }}</span>
         </div>
-        <div class="text-white/60 text-xs break-words">
+        <div class="text-white/80 text-[13px] break-all overflow-hidden w-full mt-1">
             {!! \App\Support\ContentFormatter::linkify($comment->comment) !!}
         </div>
-        <div class="flex items-center flex-wrap gap-3 mt-2 text-[10px]">
+        <div class="flex gap-2 mt-1 items-center text-xs text-white/60">
             @auth
                 <button
                     class="event-like-comment-btn flex items-center gap-1 text-orange-400/80 hover:text-orange-400"
@@ -29,13 +29,13 @@
                     <span class="like-count">{{ $comment->likes->count() }}</span>
                 </button>
                 @unless ($isReply)
-                    <button type="button" class="event-reply-comment-btn text-white/45 hover:text-orange-400 transition"
+                    <button type="button" class="event-reply-comment-btn p-0.5 px-1.5 rounded bg-orange-400 text-black text-[10px] font-mono hover:text-black/80 transition"
                         data-parent="{{ $comment->id }}" data-label="Replying to {{ $comment->user?->first_name ?? 'comment' }}">
                         Reply
                     </button>
                 @endunless
                 @if (auth()->id() === $comment->user_id)
-                    <button class="event-delete-comment-btn text-red-500/80 hover:text-red-300" type="button"
+                    <button class="event-delete-comment-btn p-0.5 px-1.5 rounded bg-red-500 text-[10px] font-mono text-white hover:text-red-200 transition" type="button"
                         data-comment="{{ $comment->id }}">
                         Delete
                     </button>

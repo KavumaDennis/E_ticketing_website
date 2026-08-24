@@ -32,9 +32,9 @@
         <div class="flex items-center justify-between gap-3 mb-3 py-2 border-y border-white/5">
             <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-full bg-orange-400 border border-green-400/10 p-0.5 flex-shrink-0">
-                <img src="{{ $event->organizer->organizer_image ? asset('storage/'.$event->organizer->organizer_image) : asset('default.png') }}" class="w-full h-full rounded-full object-cover" alt="{{ $event->organizer->business_name }}">
+                <img src="{{ $event->organizer && $event->organizer->organizer_image ? asset('storage/'.$event->organizer->organizer_image) : asset('default.png') }}" class="w-full h-full rounded-full object-cover" alt="{{ $event->organizer->business_name ?? 'Organizer' }}">
             </div>
-                <span class="text-xs text-white/80 font-mono font-medium">{{ $event->organizer->business_name }}</span>
+                <span class="text-xs text-white/80 font-mono font-medium">{{ $event->organizer->business_name ?? 'Unknown Organizer' }}</span>
             </div>
 
             <div class="flex gap-5 items-center justify-between">
@@ -51,7 +51,7 @@
         </div>
 
         <div class="flex items-center gap-3">
-            <a href="{{ route('event.show', $event->id) }}" class="flex-1 bg-black/90 text-orange-400 font-bold py-3 rounded-3xl text-xs text-center transition-all duration-300">
+            <a href="{{ route('event.show', $event->id) }}" class="flex-1 w-full p-3 bg-black/80 border border-orange-400/70 rounded-3xl text-center text-xs uppercase tracking-widest text-orange-400 font-bold font-mono hover:bg-green-400/10 transition-all">
                 View Details
             </a>
             <button
@@ -59,7 +59,7 @@
                 data-event-id="{{ $event->id }}"
                 data-save-url="{{ route('dashboard.event.save', $event->id) }}"
                 data-saved="{{ $isSaved ? '1' : '0' }}"
-                class="save-event-btn size-10 flex items-center justify-center hover:bg-white/10 rounded-full transition-all {{ $isSaved ? 'bg-black/90 text-orange-400' : 'bg-orange-400/80 text-black' }}">
+                class="save-event-btn size-10 flex items-center justify-center hover:bg-white/10 rounded-full transition-all {{ $isSaved ? 'bg-orange-400 border border-black text-black' : 'bg-black border border-orange-400 text-orange-400' }}">
                 <i class="{{ $isSaved ? 'fa-solid' : 'fa-regular' }} fa-bookmark"></i>
             </button>
         </div>

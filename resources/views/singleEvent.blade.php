@@ -148,7 +148,7 @@
                     class="p-2 lg:w-fit rounded-2xl col-span-2 md:col-span-1 bg-green-400/10 border border-green-400/5 md:w-full h-fit">
                     <div class="flex gap-3 mb-5">
                         <label @click="selectType('regular')"
-                            :class="selected === 'regular' ? 'w-fit bg-orange-400 text-black ' :
+                            :class="currentType === 'regular' ? 'w-fit bg-orange-400 text-black ' :
                                 'text-white/60 bg-white/5 border border-white/20'"
                             class="px-3 py-1.5 text-center rounded-lg flex items-center justify-center gap-2 hover:text-white duration-150 transition-colors text-[10px] font-bold uppercase">
                             <input type="radio" name="ticket_type" value="regular" class="hidden">
@@ -157,7 +157,7 @@
 
                         @if (($event->vip_price ?? 0) > 0)
                             <label @click="selectType('vip')"
-                                :class="selected === 'vip' ? 'bg-orange-400 text-black border border-green-400/10' :
+                                :class="currentType === 'vip' ? 'bg-orange-400 text-black border border-green-400/10' :
                                     'text-white/60 bg-white/5 border border-white/20'"
                                 class="px-3 py-1.5 text-center rounded-lg flex items-center justify-center gap-2 hover:text-white duration-150 transition-colors text-[10px] font-bold uppercase">
                                 <input type="radio" name="ticket_type" value="vip" class="hidden">
@@ -167,7 +167,7 @@
 
                         @if (($event->vvip_price ?? 0) > 0)
                             <label @click="selectType('vvip')"
-                                :class="selected === 'vvip' ? 'bg-orange-400 text-black border border-green-400/10' :
+                                :class="currentType === 'vvip' ? 'bg-orange-400 text-black border border-green-400/10' :
                                     'text-white/60 bg-white/5 border border-white/20'"
                                 class="px-3 py-1.5 text-center rounded-lg flex items-center justify-center gap-2 hover:text-white duration-150 transition-colors text-[10px] font-bold uppercase">
                                 <input type="radio" name="ticket_type" value="vvip" class="hidden">
@@ -190,11 +190,9 @@
                             </button>
                         </div>
 
-                        <input type="hidden" name="quantity" x-model="quantity">
-
                         <div
                             class="size-9 rounded-[14px] flex justify-center items-center bg-green-400/10 border border-green-400/20 text-white/80 text-lg font-semibold">
-                            <span x-text="quantity"></span>
+                            <span x-text="quantities[currentType]"></span>
                         </div>
 
                         <div
@@ -242,8 +240,7 @@
                                 </div>
                             @else
                                 <form action="{{ route('payment.page', $event->id) }}" method="GET">
-                                    <input type="hidden" name="ticket_type" id="ticket_type_input">
-                                    <input type="number" name="quantity" id="quantity_input" class="hidden">
+                                    <input type="hidden" name="tickets" :value="ticketPayload">
 
                                     <button type="submit"
                                         class="buy-btn flex gap-1 items-center bg-orange-400 rounded-3xl p-0.5 border border-green-400/20">
@@ -287,6 +284,7 @@
                         </span>
                         <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                             <span class='text-white/70 font-mono font-light'>{{ $event->location }}</span>
+                            @if(strtolower($event->location) !== 'to be announced')
                             <div x-data="mapHandler('{{ $event->location }}')">
                                 <button @click="showMap = true"
                                     class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-400/20 text-orange-400 text-[10px] font-bold uppercase tracking-wider border border-orange-400/20 hover:bg-orange-400 hover:text-black transition-all">
@@ -352,6 +350,7 @@
                                     </div>
                                 </div>
                             </div>
+                            @endif
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
@@ -449,10 +448,16 @@
                     <span
                         class='text-xs p-1 font-mono font-medium bg-orange-400 rounded-2xl w-fit text-black/90'>Organized
                         By</span>
+                    @if($event->organizer_id)
                     <a href="{{ route('organizer.details', $event->organizer_id) }}"
                         class='font-medium text-white/60 text-sm underline'>
                         {{ optional($event->organizer)->business_name ?? 'Unknown Organizer' }}
                     </a>
+                    @else
+                    <span class='font-medium text-white/60 text-sm'>
+                        {{ optional($event->organizer)->business_name ?? 'Unknown Organizer' }}
+                    </span>
+                    @endif
                 </div>
                 <div class="flex items-center gap-3">
                     {{-- Like Button --}}
@@ -538,30 +543,42 @@
 <script>
     document.addEventListener('alpine:init', () => {
         Alpine.data('ticketHandler', (prices) => ({
-            selected: 'regular',
-            quantity: 1,
+            currentType: 'regular',
+            quantities: {
+                regular: 1,
+                vip: 0,
+                vvip: 0
+            },
             prices,
 
             get total() {
-                return (this.prices[this.selected] ?? 0) * this.quantity;
+                return Object.entries(this.quantities).reduce((sum, [type, qty]) => {
+                    return sum + ((this.prices[type] ?? 0) * qty);
+                }, 0);
+            },
+
+            get ticketPayload() {
+                const selected = {};
+                Object.entries(this.quantities).forEach(([type, qty]) => {
+                    if (qty > 0) selected[type] = qty;
+                });
+                return JSON.stringify(selected);
             },
 
             selectType(type) {
-                this.selected = type;
-
-                // update hidden input
-                document.getElementById('ticket_type_input').value = type;
+                this.currentType = type;
+                if (!this.quantities[type]) {
+                    this.quantities[type] = 1;
+                }
             },
 
             increase() {
-                this.quantity++;
-                document.getElementById('quantity_input').value = this.quantity;
+                this.quantities[this.currentType]++;
             },
 
             decrease() {
-                if (this.quantity > 1) {
-                    this.quantity--;
-                    document.getElementById('quantity_input').value = this.quantity;
+                if (this.quantities[this.currentType] > 0) {
+                    this.quantities[this.currentType]--;
                 }
             }
         }));
@@ -601,12 +618,6 @@
             location: location,
             showMap: false
         }));
-    });
-
-    // initialize default values
-    document.addEventListener("DOMContentLoaded", () => {
-        document.getElementById('ticket_type_input').value = 'regular';
-        document.getElementById('quantity_input').value = 1;
     });
 
     function escapeHtml(str) {

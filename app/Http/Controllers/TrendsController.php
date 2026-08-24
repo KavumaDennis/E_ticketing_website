@@ -43,7 +43,8 @@ class TrendsController extends Controller
             ->take(3)
             ->get();
 
-        $topEvent = Event::with('likes')
+        $topEvent = Event::upcoming()
+            ->with(['likes', 'organizer'])
             ->withCount('likes')
             ->orderByDesc('likes_count')
             ->first();
@@ -203,7 +204,8 @@ class TrendsController extends Controller
         }
 
         try {
-            $events = Event::where('event_name', 'like', "%{$q}%")
+            $events = Event::upcoming()
+                ->where('event_name', 'like', "%{$q}%")
                 ->take(5)
                 ->get(['id', 'event_name']);
 

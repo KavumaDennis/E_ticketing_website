@@ -12,7 +12,7 @@ class HomeController extends Controller
     //
     public function index(Request $request)
     {
-        $query = Event::query();
+        $query = Event::query()->upcoming();
 
         if ($request->filled('search')) {
             $query->where('event_name', 'like', '%' . $request->search . '%')
@@ -24,7 +24,7 @@ class HomeController extends Controller
         }
 
         $events = $query->withVisibilityScore()->paginate(10);
-        $categories = Event::select('category')->distinct()->pluck('category');
+        $categories = Event::upcoming()->select('category')->distinct()->pluck('category');
 
         $reviews = Review::with('user')->latest()->get();
 

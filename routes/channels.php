@@ -10,6 +10,6 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 Broadcast::channel('conversation.{conversationId}', function ($user, $conversationId) {
     return Conversation::query()
         ->whereKey($conversationId)
-        ->whereHas('participants', fn ($q) => $q->where('user_id', $user->id))
+        ->whereHas('participants', fn ($q) => $q->where('user_id', $user->id)->whereNull('deleted_at'))
         ->exists();
 });

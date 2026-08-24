@@ -1,0 +1,444 @@
+openapi: 3.0.3
+info:
+  title: Event Platform Mobile API
+  version: 1.0.0
+  description: Versioned REST API (v1) for the React Native mobile client of the Laravel event ticketing platform. Shares the same backend, business logic, and database as the web app.
+servers:
+  - url: https://your-domain.com/api/v1
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: bearer
+  responses:
+    Unauthorized:
+      description: Missing or invalid token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Not allowed to perform this action.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Resource not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unprocessable:
+      description: Validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: object
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        first_name:
+          type: string
+        last_name:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+          nullable: true
+        avatar:
+          type: string
+        followers_count:
+          type: integer
+        following_count:
+          type: integer
+    Event:
+      type: object
+      properties:
+        id:
+          type: integer
+        event_name:
+          type: string
+        category:
+          type: string
+        location:
+          type: string
+        venue:
+          type: string
+        event_date:
+          type: string
+          format: date
+        image:
+          type: string
+        likes_count:
+          type: integer
+        is_liked:
+          type: boolean
+        is_saved:
+          type: boolean
+paths:
+  /auth/register:
+    post:
+      security: []
+      summary: Register a new user and obtain a bearer token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - first_name
+                - last_name
+                - email
+                - password
+                - password_confirmation
+              properties:
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                password_confirmation:
+                  type: string
+                  format: password
+      responses:
+        '201':
+          description: Registered with a token.
+        '422':
+          description: Validation failed.
+  /auth/login:
+    post:
+      security: []
+      summary: Obtain a bearer token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                device_name:
+                  type: string
+      responses:
+        '200':
+          description: Login success with token.
+        '422':
+          description: Bad credentials.
+        '403':
+          description: Account suspended.
+  /auth/me:
+    get:
+      summary: Current authenticated user.
+      responses:
+        '200':
+          description: User payload.
+        '401':
+          description: Unauthorized.
+  /auth/logout:
+    post:
+      summary: Revoke the current token.
+      responses:
+        '204':
+          description: No content.
+        '401':
+  /events:
+    get:
+      security: []
+      summary: List upcoming events.
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Paginated events.
+    post:
+      summary: Create an event (organizer required).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - event_name
+                - category
+                - location
+                - venue
+                - event_date
+                - start_time
+              properties:
+                event_name:
+                  type: string
+                category:
+                  type: string
+                location:
+                  type: string
+                venue:
+                  type: string
+                event_date:
+                  type: string
+                  format: date
+                start_time:
+                  type: string
+                end_time:
+                  type: string
+                description:
+                  type: string
+                regular_price:
+                  type: number
+                regular_quantity:
+                  type: integer
+                vip_price:
+                  type: number
+                vip_quantity:
+                  type: integer
+                vvip_price:
+                  type: number
+                vvip_quantity:
+                  type: integer
+                media:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '201':
+          description: Created.
+        '422':
+          description: Validation failed.
+  /events/{id}:
+    get:
+      security: []
+      summary: Event details.
+      responses:
+        '200':
+          description: Event payload.
+        '404':
+          description: Not found.
+    put:
+      summary: Update an event.
+      responses:
+        '200':
+          description: Updated.
+        '403':
+          description: Forbidden.
+    delete:
+      summary: Delete an event.
+      responses:
+        '204':
+          description: Deleted.
+        '403':
+          description: Forbidden.
+  /events/{id}/like:
+    post:
+      summary: Toggle a like on an event.
+      responses:
+        '200':
+          description: Liked state.
+        '401':
+          description: Unauthorized.
+  /events/{id}/save:
+    post:
+      summary: Toggle save an event.
+      responses:
+        '200':
+          description: Saved state.
+        '401':
+          description: Unauthorized.
+  /events/{id}/comments:
+    get:
+      summary: Event comment tree.
+      responses:
+        '200':
+          description: Comments.
+    post:
+      summary: Add a comment.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment:
+                  type: string
+                parent_id:
+                  type: integer
+      responses:
+        '201':
+          description: Created.
+        '401':
+          description: Unauthorized.
+  /tickets:
+    get:
+      summary: My purchases and tickets.
+      responses:
+        '200':
+          description: Paginated purchases.
+        '401':
+          description: Unauthorized.
+  /tickets/{id}/transfer:
+    post:
+      summary: Transfer a ticket to an email.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                recipient_email:
+                  type: string
+                  format: email
+      responses:
+        '201':
+          description: Pending transfer.
+        '403':
+          description: Forbidden.
+  /payments/quote:
+    get:
+      summary: Server-side price quote.
+      parameters:
+        - name: event_id
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: promo_code
+          in: query
+          schema:
+            type: string
+        - name: currency
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Quote.
+        '401':
+          description: Unauthorized.
+  /payments/initialize:
+    post:
+      summary: Create a pending purchase and return a checkout link.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - event_id
+                - email
+                - name
+              properties:
+                event_id:
+                  type: integer
+                email:
+                  type: string
+                  format: email
+                name:
+                  type: string
+                tickets:
+                  type: object
+                ticket_type:
+                  type: string
+                quantity:
+                  type: integer
+                promo_code:
+                  type: string
+                currency:
+                  type: string
+                phone:
+                  type: string
+      responses:
+        '201':
+          description: Payment initialized.
+        '401':
+          description: Unauthorized.
+  /notifications:
+    get:
+      summary: List notifications.
+      responses:
+        '200':
+          description: Paginated notifications.
+        '401':
+          description: Unauthorized.
+  /conversations:
+    get:
+      summary: List conversations.
+      responses:
+        '200':
+          description: Paginated conversations.
+        '401':
+          description: Unauthorized.
+    post:
+      summary: Create (or reuse) a 1:1 conversation.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                recipient_id:
+                  type: integer
+      responses:
+        '201':
+          description: Conversation ready.
+        '403':
+          description: Forbidden.
+tags:
+  - name: Auth
+  - name: Events
+  - name: Tickets
+  - name: Payments
+  - name: Notifications
+  - name: Messages

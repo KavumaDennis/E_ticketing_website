@@ -5,6 +5,12 @@
 
 
     <section class="p-5">
+        @php
+            $organizerEvents = $organizer->events;
+            $totalEventLikes = $organizerEvents->sum(fn ($event) => $event->likes->count());
+            $aboutOrganizer = $organizer->description
+                ?: $organizer->business_name . ' hosts experiences people can discover, book, and share on Akavaako.';
+        @endphp
         <div class="lg:grid grid-cols-4 md:flex flex-col md:gap-5 lg:gap-10">
             <div class="col-span-1 w-fit gap-5 lg:w-full lg:gap-0 h-fit grid grid-cols-3 p-3 rounded-3xl border-green-400/20 bg-green-400/10">
                 <div class="col-span-2 flex flex-col gap-3 items-center justify-center">
@@ -42,7 +48,7 @@
 
                     </div>
                     <div class="flex flex-col py-1">
-                        <h1 class="text-white text-xl">30</h1>
+                        <h1 class="text-white text-xl">{{ $totalEventLikes }}</h1>
                         <p class="text-white/60 text-sm flex items-center gap-1">
                             <span class="text-orange-400/60">
                                 <i class="fa-solid fa-heart"></i>
@@ -61,7 +67,7 @@
                         <span class="pr-3 relative after:content-[''] flex items-center text-sm font-medium text-orange-400/70 after:bg-orange-400/80 after:absolute  after:w-[3px] after:h-[12px] after:rounded-lg after:right-0">
                             Phone
                         </span>
-                        <span class="pl-3 text-white/60 font-mono font-light">0759160763</span>
+                        <span class="pl-3 text-white/60 font-mono font-light">{{ $organizer->contact_number ?? $organizer->payout_mobile_money_number ?? 'Contact via email' }}</span>
                     </div>
                     <div class="flex items-center">
                         <span class="pr-3 relative after:content-[''] flex items-center text-sm font-medium text-orange-400/70 after:bg-orange-400/80 after:absolute  after:w-[3px] after:h-[12px] after:rounded-lg after:right-0">
@@ -79,7 +85,7 @@
                         <span class="pr-3 relative after:content-[''] flex items-center h-fit  text-sm font-medium text-orange-400/70 after:bg-orange-400/80 after:absolute  after:w-[3px] after:h-[12px] after:rounded-lg after:right-0">
                             About
                         </span>
-                        <span class="pl-3 text-sm text-white/60 font-mono font-light">Lorem ipsum dolor sit amet, consectetur adipisicing elit. Non modi provident quia sapiente earum impedit nisi laudantium culpa ad omnis, iusto sint, explicabo quasi? Numquam consequatur sed laudantium fugit eos.</span>
+                        <span class="pl-3 text-sm text-white/60 font-mono font-light">{{ $aboutOrganizer }}</span>
                     </div>
                 </div>
 

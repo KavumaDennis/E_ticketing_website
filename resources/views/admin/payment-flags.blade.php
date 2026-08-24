@@ -40,12 +40,12 @@
                         <td class="py-3 px-2">
                             <form action="{{ route('admin.payment-flags.update', $flag->id) }}" method="POST" class="flex items-center gap-2">
                                 @csrf
-                                <select name="status" class="bg-black/50 border border-zinc-800 rounded-lg px-2 py-1 text-[10px] text-white/70">
+                                <select name="status" class="p-2 w-full rounded-lg bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70 focus:outline-orange-500">
                                     <option value="reviewed">Reviewed</option>
                                     <option value="cleared">Cleared</option>
                                 </select>
-                                <input type="text" name="admin_notes" placeholder="Notes" class="bg-black/50 border border-zinc-800 rounded-lg px-2 py-1 text-[10px] text-white/70">
-                                <button class="px-2 py-1 bg-orange-400 text-black text-[10px] font-bold rounded-lg">Update</button>
+                                <input type="text" name="admin_notes" placeholder="Notes" class="p-2 w-full rounded-lg bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70 focus:outline-orange-500">
+                                <button class="px-3 py-2.5 rounded-lg bg-orange-400 text-black text-[10px] font-bold uppercase tracking-wider hover:bg-orange-300 transition-all text-center">Update</button>
                             </form>
                         </td>
                     </tr>

@@ -13,9 +13,11 @@ return new class extends Migration
     {
         Schema::dropIfExists('referrals');
         
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(['referral_code', 'affiliate_earnings']);
-        });
+        if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+            Schema::table('users', function (Blueprint $table) {
+                $table->dropColumn(['referral_code', 'affiliate_earnings']);
+            });
+        }
     }
 
     /**

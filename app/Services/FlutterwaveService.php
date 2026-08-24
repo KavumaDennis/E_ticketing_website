@@ -19,8 +19,16 @@ class FlutterwaveService
 
     public function initializePayment(array $data)
     {
+        if (blank($this->secretKey)) {
+            Log::error('Flutterwave secret key is not configured.');
+            return ['status' => 'error', 'message' => 'Flutterwave is not configured.'];
+        }
+
         try {
             $response = Http::withToken($this->secretKey)
+                ->acceptJson()
+                ->timeout(30)
+                ->retry(2, 500)
                 ->post("{$this->baseUrl}/payments", [
                     'tx_ref'          => $data['tx_ref'],
                     'amount'          => $data['amount'],
@@ -32,9 +40,10 @@ class FlutterwaveService
                         'name'         => $data['name'],
                     ],
                     'customizations' => [
-                        'title'       => 'Ticket Purchase',
+                        'title'       => config('app.name', 'Akavaako'),
                         'description' => $data['description'] ?? 'Event Ticket Payment',
                     ],
+                    'meta' => $data['meta'] ?? [],
                 ]);
 
             if ($response->successful()) {
@@ -56,8 +65,16 @@ class FlutterwaveService
 
     public function verifyTransaction($transactionId)
     {
+        if (blank($this->secretKey)) {
+            Log::error('Flutterwave secret key is not configured.');
+            return null;
+        }
+
         try {
             $response = Http::withToken($this->secretKey)
+                ->acceptJson()
+                ->timeout(30)
+                ->retry(2, 500)
                 ->get("{$this->baseUrl}/transactions/{$transactionId}/verify");
 
             if ($response->successful()) {

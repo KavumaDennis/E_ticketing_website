@@ -13,12 +13,18 @@
                 <div class="col-span-1 h-fit grid grid-cols-3 p-3 rounded-3xl border-green-400/20 bg-green-400/10">
                     <div class="col-span-2 flex flex-col gap-3 items-center justify-center">
                         @php
-                            $hasExperience = $experiences->count() > 0;
+                            $experienceCount = $experiences->count();
+                            $unseenExperienceCount = $experiences->whereNotIn('id', $seenExperienceIds ?? [])->count();
                         @endphp
-                        <button type="button" id="open-experiences" class="experience-ring">
-                            <img src="{{ $user->profile_photo_url }}" alt=""
-                                class='size-18 rounded-[50%] object-cover' />
-                        </button>
+                        <x-user-avatar
+                            id="open-experiences"
+                            :user="$user"
+                            size="size-18"
+                            ring-size="88"
+                            :experiences-count="$experienceCount"
+                            :unseen-experiences-count="$unseenExperienceCount"
+                            :open-viewer="false"
+                        />
                         <div class="">
                             <p class="text-white/40 text-xs font-mono font-light text-center">User</p>
                             <h1 class="text-white/60 text-center ">{{ $user->first_name . ' ' . $user->last_name }}</h1>

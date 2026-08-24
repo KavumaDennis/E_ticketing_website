@@ -17,7 +17,6 @@ use App\Http\Controllers\{
     FaqController,
     HomeController,
     OrganizerFollowController,
-    MomoController,
     PaymentController,
     TicketController,
     UserController,
@@ -146,14 +145,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/user/dashboard/messages/conversations/{conversation}/messages', [\App\Http\Controllers\ChatController::class, 'messages'])->name('messages.conversations.messages');
     Route::get('/user/dashboard/messages/conversations/{conversation}/info', [\App\Http\Controllers\ChatController::class, 'conversationInfo'])->name('messages.conversations.info');
     Route::post('/user/dashboard/messages/conversations/{conversation}/read', [\App\Http\Controllers\ChatController::class, 'markRead'])->name('messages.conversations.read');
+    Route::post('/user/dashboard/messages/messages/{message}/delivered', [\App\Http\Controllers\ChatController::class, 'markDelivered'])->name('messages.delivered');
+    Route::patch('/user/dashboard/messages/conversations/{conversation}/preferences', [\App\Http\Controllers\ChatController::class, 'updateConversationPreferences'])->name('messages.conversations.preferences');
     Route::post('/user/dashboard/messages/conversations/{conversation}/clear', [\App\Http\Controllers\ChatController::class, 'clearConversation'])->name('messages.conversations.clear');
     Route::delete('/user/dashboard/messages/conversations/{conversation}', [\App\Http\Controllers\ChatController::class, 'deleteConversation'])->name('messages.conversations.delete');
     Route::get('/user/dashboard/messages/attachments/{attachment}', [\App\Http\Controllers\ChatController::class, 'downloadAttachment'])->name('messages.attachments.download');
     Route::get('/user/dashboard/messages/attachments/{attachment}/view', [\App\Http\Controllers\ChatController::class, 'viewAttachment'])->name('messages.attachments.view');
     Route::post('/user/dashboard/messages/messages/{message}/reactions', [\App\Http\Controllers\ChatController::class, 'toggleReaction'])->name('messages.reactions.toggle');
+    Route::post('/user/dashboard/messages/messages/{message}/report', [\App\Http\Controllers\ChatController::class, 'reportMessage'])->name('messages.report');
     Route::get('/user/dashboard/messages/events', [\App\Http\Controllers\ChatController::class, 'eventSearch'])->name('messages.events.search');
+    Route::post('/user/dashboard/messages/events/{event}/broadcast', [\App\Http\Controllers\ChatController::class, 'broadcastToEvent'])->name('messages.events.broadcast');
     Route::post('/messages/{conversation}', [\App\Http\Controllers\ChatController::class, 'sendMessage'])->name('messages.send');
     Route::post('/messages/group/{event}', [\App\Http\Controllers\ChatController::class, 'joinGroup'])->name('messages.join-group');
+    Route::post('/messages/users/{user}/block', [\App\Http\Controllers\ChatController::class, 'blockUser'])->name('messages.users.block');
+    Route::delete('/messages/users/{user}/block', [\App\Http\Controllers\ChatController::class, 'unblockUser'])->name('messages.users.unblock');
+    Route::post('/messages/users/{user}/report', [\App\Http\Controllers\ChatController::class, 'reportUser'])->name('messages.users.report');
 
     // Presence (online/offline)
     Route::post('/user/presence/ping', [\App\Http\Controllers\PresenceController::class, 'ping'])->name('presence.ping');
@@ -218,7 +224,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard/events/{event}/boost/select', [BoostController::class, 'selectPlan'])->name('boost.select');
     Route::post('/dashboard/events/{event}/boost/init', [BoostController::class, 'initialize'])->name('boost.init');
     Route::get('/boost/callback', [BoostController::class, 'callback'])->name('boost.callback');
-    Route::get('/dashboard/events/{event}/boost/momo/status', [BoostController::class, 'momoStatus'])->name('boost.momo.status');
 });
 
 Route::get('/events/{id}', [EventsController::class, 'singleEvent'])->name('event.show');
@@ -250,6 +255,9 @@ Route::middleware('auth')->group(function () {
 Route::get('/organizer/{id}', [OrganizersController::class, 'show'])->name('organizer.details');
 
 Route::get('/discover', [DiscoveryController::class, 'index'])->name('discover');
+Route::view('/terms', 'static.terms')->name('terms');
+Route::view('/privacy', 'static.privacy')->name('privacy');
+Route::view('/payment-policy', 'static.payment-policy')->name('payment-policy');
 
 //User
 Route::get('/user/{user}', [UserController::class, 'show'])->name('user.profile');
@@ -265,11 +273,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/payment/{event}', [PaymentController::class, 'paymentPage'])->name('payment.page');
     Route::get('/payment/fx-quote', [PaymentController::class, 'fxQuote'])->name('payment.fx-quote');
     Route::post('/payment/process', [PaymentController::class, 'processPayment'])->name('payment.process');
-
-    // MTN Mobile Money (MoMo) Integration
-    Route::post('/momo/pay', [MomoController::class, 'pay'])->name('momo.pay');
-    Route::post('/momo/callback', [MomoController::class, 'callback'])->name('momo.callback');
-    Route::get('/momo/check/{purchase}', [MomoController::class, 'checkPayment']);
 
     // Flutterwave Integration
     Route::post('/flutterwave/pay', [FlutterwaveController::class, 'initialize'])->name('flutterwave.pay');
@@ -319,10 +322,6 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Ticket Viewing & Downloading
 
-
-Route::get('/momo/token-test', function (App\Services\MtnService $mtn) {
-    dd($mtn->getAccessToken());
-});
 
 // Ticket Viewing & Downloading
 Route::get('/ticket/view/{purchase}', [TicketController::class, 'viewPurchase'])->name('ticket.view');

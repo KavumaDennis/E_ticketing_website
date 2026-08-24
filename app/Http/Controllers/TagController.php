@@ -12,8 +12,11 @@ class TagController extends Controller
     {
         $needle = '#' . $tag;
 
-        $events = Event::where('event_name', 'like', "%{$tag}%")
-            ->orWhere('description', 'like', "%{$needle}%")
+        $events = Event::upcoming()
+            ->where(function ($query) use ($tag, $needle) {
+                $query->where('event_name', 'like', "%{$tag}%")
+                    ->orWhere('description', 'like', "%{$needle}%");
+            })
             ->latest()
             ->with('organizer')
             ->take(20)

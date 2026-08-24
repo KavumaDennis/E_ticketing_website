@@ -170,7 +170,7 @@
                 <input type="file" name="media[]" multiple
                        class="w-full bg-zinc-900 border border-white/5 rounded-2xl p-2.5 text-zinc-400 focus:border-orange-400/50 focus:outline-none transition-all text-xs">
             </div>
-            <button class="w-full p-3 bg-black/80 border border-green-400/10 rounded-3xl font-mono text-white/70 text-center text-sm font-medium hover:bg-green-400/10 transition-all mt-4">
+            <button class="w-full p-3 bg-black/80 border border-orange-400/70 rounded-3xl text-center text-xs uppercase tracking-widest text-orange-400 font-bold font-mono hover:bg-green-400/10 transition-all mt-4">
                 Save Changes
             </button>
         </form>
@@ -181,8 +181,8 @@
 </div>
 
 {{-- SHARE MODAL --}}
-<div id="shareModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[60] p-4">
-    <div class="bg-zinc-950 border border-white/10 w-full max-w-md p-6 rounded-[2.5rem] shadow-2xl relative">
+<div id="shareModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-60 p-4">
+    <div class="bg-black/85 bg-[url(/public/bg-img.png)] bg-cover bg-center bg-fixed  bg-blend-multiply border border-green-400/30 backdrop-blur-[1px] w-full max-w-md p-6 shadow-2xl relative border-t-4 border-t-orange-400">
         <button onclick="closeShareModal()" class="absolute top-4 right-4 text-zinc-500 hover:text-white transition-colors">
             <i class="fa-solid fa-xmark text-lg"></i>
         </button>
@@ -219,7 +219,7 @@
 
         {{-- Internal Share (Friends) --}}
         <h3 class="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-4 ml-1">Send to Friends</h3>
-        <div class="max-h-60 overflow-y-auto pr-2 custom-scrollbar space-y-2">
+        <div class="max-h-60 overflow-y-auto pr-2  custom-scrollbar space-y-2">
             @forelse($friends as $friend)
             <div class="flex items-center justify-between p-3 bg-white/5 rounded-2xl border border-white/5 hover:border-orange-400/30 transition-all group">
                 <div class="flex items-center gap-3">
@@ -228,7 +228,7 @@
                     <span class="text-sm font-medium text-white/90 capitalize">{{ $friend->first_name }} {{ $friend->last_name }}</span>
                 </div>
                 <button onclick="shareToInternalFriend({{ $friend->id }})" 
-                        class="text-[10px] font-bold uppercase bg-orange-400/10 text-orange-400 px-3 py-1 rounded-full group-hover:bg-orange-400 group-hover:text-black transition-all">Send</button>
+                        class="text-xs font-bold uppercase font-mono bg-white/5 border border-white/20 cursor-pointer text-orange-400 px-4 py-1.5 rounded-lg group-hover:bg-orange-400 group-hover:text-black transition-all">Send</button>
             </div>
             @empty
             <p class="text-zinc-600 text-xs text-center py-4 italic">Follow more people to share with them!</p>

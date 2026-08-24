@@ -106,6 +106,9 @@ class TicketController extends Controller
                 'title' => 'Ticket Transfer Incoming',
                 'message' => auth()->user()->first_name . " is transferring a ticket for {$ticket->event->event_name} to you.",
                 'type' => 'info',
+                'related_id' => $transfer->id,
+                'related_type' => \App\Models\TicketTransfer::class,
+                'action_url' => route('ticket.transfer.accept', $transfer->token),
             ]);
         }
 
@@ -160,6 +163,9 @@ class TicketController extends Controller
             'title' => 'Transfer Accepted!',
             'message' => "{$user->first_name} has accepted your ticket transfer for {$transfer->ticket->event->event_name}.",
             'type' => 'success',
+            'related_id' => $transfer->ticket->id,
+            'related_type' => Ticket::class,
+            'action_url' => route('dashboard.ticket.view', $transfer->ticket),
         ]);
 
         // Notify Recipient (Personal confirmation)
@@ -168,6 +174,9 @@ class TicketController extends Controller
             'title' => 'Ticket Claimed',
             'message' => "You have successfully claimed the ticket for {$transfer->ticket->event->event_name}. You can find it in your dashboard.",
             'type' => 'success',
+            'related_id' => $newPurchase->id,
+            'related_type' => \App\Models\TicketPurchase::class,
+            'action_url' => route('ticket.view', $newPurchase),
         ]);
 
         return redirect()->route('user.dashboard.tickets')->with('success', 'Ticket added to your dashboard successfully!');

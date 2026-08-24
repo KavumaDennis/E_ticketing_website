@@ -11,7 +11,7 @@
 
 <body class="bg-black/80 bg-[url('/public/bg-img.png')] bg-cover bg-center bg-fixed bg-blend-multiply relative p-0.5 border border-green-400/10">
 
-    <section class="grid grid-cols-6 gap-3 p-0.5 h-screen">
+    <section class="grid grid-cols-6 gap-3 h-screen">
         <!-- LEFT SECTION -->
         <div class="lg:col-span-4 col-span-6 h-full overflow-y-auto border border-green-400/10 bg-green-400/10">
             <div class="w-full h-full overflow-y-auto ">
@@ -22,10 +22,10 @@
                     </div>
                 @endif
 
-                <form x-data="{ imagePreview: null, fileCount: 0 }" action="{{ route('events.store') }}" method="POST"
+                <form x-data="{ imagePreview: null, fileCount: 0, locationTba: {{ old('location') === 'To be announced' ? 'true' : 'false' }}, venueTba: {{ old('venue') === 'To be announced' ? 'true' : 'false' }} }" action="{{ route('events.store') }}" method="POST"
                     enctype="multipart/form-data" class="flex flex-col mx-auto  gap-6 w-[90%] p-2 lg:p-4 pt-8">
                     @csrf
-                    <h1 class="text-orange-400/70 text-2xl mb-5">Create an Event</h1>
+                    <h1 class="text-orange-400 text-2xl mb-5">Create an Event</h1>
 
                     <!-- Upload Event Media -->
                     <div>
@@ -151,8 +151,17 @@
 
                     <!-- Location -->
                     <div class="flex flex-col gap-2 relative geo-ac-wrap">
-                        <label for="location" class="text-white/60 font-medium ml-1 text-sm">Event location</label>
+                        <div class="flex items-center justify-between gap-3">
+                            <label for="location" class="text-white/60 font-medium ml-1 text-sm">Event location</label>
+                            <label class="flex items-center gap-2 text-[11px] text-orange-400/80 font-mono cursor-pointer">
+                                <input type="checkbox" class="accent-orange-400" x-model="locationTba" @change="if (locationTba) $refs.location.value = 'To be announced'">
+                                To be announced
+                            </label>
+                        </div>
                         <input id="location" name="location" type="text" value="{{ old('location') }}"
+                            x-ref="location"
+                            :value="locationTba ? 'To be announced' : $refs.location?.value"
+                            :readonly="locationTba"
                             placeholder="City, town, area (search as you type)"
                             data-geocode-autocomplete
                             autocomplete="street-address"
@@ -164,8 +173,17 @@
 
                     <!-- Event Venue -->
                     <div class="flex flex-col gap-2">
-                        <label for="venue" class="text-white/60 font-medium ml-1 text-sm">Event Venue</label>
+                        <div class="flex items-center justify-between gap-3">
+                            <label for="venue" class="text-white/60 font-medium ml-1 text-sm">Event Venue</label>
+                            <label class="flex items-center gap-2 text-[11px] text-orange-400/80 font-mono cursor-pointer">
+                                <input type="checkbox" class="accent-orange-400" x-model="venueTba" @change="if (venueTba) $refs.venue.value = 'To be announced'">
+                                To be announced
+                            </label>
+                        </div>
                         <input id="venue" name="venue" type="text" value="{{ old('venue') }}"
+                            x-ref="venue"
+                            :value="venueTba ? 'To be announced' : $refs.venue?.value"
+                            :readonly="venueTba"
                             placeholder="Enter event venue"
                             class="p-3 rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70">
                         @error('venue')
@@ -269,7 +287,7 @@
                     </div>
 
                     <button type="submit"
-                        class="w-full p-3 bg-black/80 border border-green-400/20 rounded-3xl text-white/80 text-sm font-semibold hover:bg-green-400/10 transition-all mt-4">
+                        class="w-full p-3 bg-black/80 border border-orange-400/70 rounded-3xl text-center text-sm uppercase tracking-widest text-orange-400 font-bold font-mono hover:bg-green-400/10 transition-all mt-4">
                         Create Event
                     </button>
                 </form>
@@ -279,25 +297,25 @@
         </div>
 
         <!-- RIGHT SIDEBAR -->
-        <div class="col-span-2 hidden h-full overflow-y-auto lg:flex flex-col justify-between gap-3 p-1">
-            <div class="rounded-4xl p-1 border border-green-400/10 bg-green-400/10 flex justify-between items-center">
+        <div class="col-span-2 hidden h-full overflow-y-auto lg:flex flex-col justify-between gap-3 p-0.5">
+            <div class="rounded-xl p-1 border border-green-400/10 bg-green-400/10 flex justify-between items-center">
                 <p class="ml-2 text-orange-400/80 font-medium font-mono text-sm">AKAVAAKO</p>
                 <div class="flex gap-3 items-center">
                     <a href="{{ route('home') }}">
                         <p
-                            class="border border-green-400/10 bg-green-400/10 font-mono p-1.5 px-3 rounded-[20px] text-white/70 text-xs font-medium">
+                            class="border border-green-400/10 bg-green-400/10 font-mono p-1.5 px-3 rounded-lg text-white/70 text-xs font-medium">
                             Home
                         </p>
                     </a>
                     <a href="{{ route('events') }}">
                         <p
-                            class="border border-green-400/10 bg-green-400/10 font-mono p-1.5 px-3 rounded-[20px] text-white/70 text-xs font-medium">
+                            class="border border-green-400/10 bg-green-400/10 font-mono p-1.5 px-3 rounded-lg text-white/70 text-xs font-medium">
                             Events
                         </p>
                     </a>
                     <a href="{{ route('trends') }}">
                         <p
-                            class="border border-green-400/10 bg-green-400/10 font-mono p-1.5 px-3 rounded-[20px] text-white/70 text-xs font-medium">
+                            class="border border-green-400/10 bg-green-400/10 font-mono p-1.5 px-3 rounded-lg text-white/70 text-xs font-medium">
                             Trends
                         </p>
                     </a>
@@ -313,7 +331,7 @@
                     <div class="flex flex-col gap-2">
                         @foreach ($topOrganizers as $topOrganizer)
                             <div
-                                class="flex items-center gap-5 p-2 border border-green-400/5 bg-green-400/10 rounded-2xl">
+                                class="flex items-center gap-5 p-1.5 border border-green-400/5 bg-green-400/10 rounded-2xl">
                                 <div class="border border-green-400/10  w-fit rounded-[50%]">
                                     <img src="{{ $topOrganizer->organizer_image ? asset('storage/' . $topOrganizer->organizer_image) : asset('default.png') }}"
                                         alt="{{ $topOrganizer->business_name }}" class='size-12 rounded-[50%]'
@@ -335,16 +353,16 @@
                     </div>
                 </div>
 
-                <div class="flex flex-col gap-4 p-2 bg-green-400/10 border border-green-400/5 rounded-[20px]">
+                <div class="flex flex-col gap-3 p-2 bg-green-400/10 border border-green-400/5 rounded-[20px]">
                     <div class="flex flex-col p-2">
-                        <h1 class="text-orange-400/70 font-medium text-lg">Trends help events reach bigger audiences
+                        <h1 class="text-orange-400 font-medium text-lg">Trends help events reach bigger audiences
                         </h1>
                         <p class="text-white/60 font-medium ml-1 text-sm font-mono mt-3">
                             Stay on top of event trends and boost attendance with creative promotions.
                         </p>
                     </div>
                     <a href="{{ route('trends.create') }}"
-                        class="w-full p-3 bg-black/80 border border-green-400/10 rounded-3xl font-mono text-white/70 text-center text-sm font-medium hover:bg-green-400/10 transition-all">
+                        class="w-full p-3 bg-black/80 border border-orange-400/70 rounded-3xl text-center text-xs uppercase tracking-widest text-orange-400 font-bold font-mono hover:bg-green-400/10 transition-all">
                         Write your own trend
                     </a>
                 </div>

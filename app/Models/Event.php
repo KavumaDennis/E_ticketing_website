@@ -184,6 +184,42 @@ class Event extends Model
             ->orderBy('created_at', 'desc');
     }
 
+    public function scopeUpcoming($query)
+    {
+        $now = now();
+
+        return $query->where(function ($q) use ($now) {
+            $q->whereDate('event_date', '>', $now->toDateString())
+                ->orWhere(function ($q) use ($now) {
+                    $q->whereDate('event_date', $now->toDateString())
+                        ->where(function ($q) use ($now) {
+                            $q->whereNull('end_time')
+                                ->orWhere('end_time', '>=', $now->format('H:i:s'));
+                        });
+                });
+        });
+    }
+
+    public function isUpcoming(): bool
+    {
+        if (! $this->event_date) {
+            return false;
+        }
+
+        $eventDate = $this->event_date->toDateString();
+        $today = now()->toDateString();
+
+        if ($eventDate > $today) {
+            return true;
+        }
+
+        if ($eventDate < $today) {
+            return false;
+        }
+
+        return ! $this->end_time || $this->end_time >= now()->format('H:i:s');
+    }
+
     public function scopeOrganizedBy($query, $user)
     {
         return $query->whereHas('organizer', function ($q) use ($user) {

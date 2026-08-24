@@ -28,6 +28,8 @@ class UserController extends Controller
         $followers = $user->followers()->with('follower')->get(); // people following this user
         $following = $user->following()->with('following')->get(); // people this user is following
 
+        Experience::where('expires_at', '<=', now())->delete();
+
         $experiences = Experience::where('user_id', $user->id)
             ->active()
             ->latest()
