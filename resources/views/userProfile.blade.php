@@ -396,7 +396,7 @@
                         @else
                             <img src="{{ $trend->first_media_url }}"
                                 class='h-full w-full rounded-3xl object-cover opacity-80'
-                                alt="{{ $trend->title }}" />
+                                alt="{{ $trend->caption }}" />
                         @endif
                         <div class="absolute bottom-0 left-0 p-4 flex flex-col justify-between grow">
                             <div class="flex items-center gap-2 mb-2">
@@ -405,7 +405,7 @@
                                     class="text-xs text-orange-400 font-bold truncate">{{ $trend->user->first_name }}</span>
                             </div>
                             <h3 class="text-white font-bold text-lg leading-tight mb-2 line-clamp-2">
-                                {{ $trend->title }}</h3>
+                                {{ $trend->caption }}</h3>
                             <a href="{{ route('trends.show', $trend->id) }}"
                                 class="inline-block w-fit text-[10px] font-mono font-bold uppercase py-1.5 px-3 bg-orange-400 text-black rounded-2xl hover:bg-white transition-colors">
                                 View Details

@@ -51,49 +51,49 @@
 </div>
 
 <!-- Add Modal -->
-<div id="addFaqModal" class="hidden fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-    <div class="bg-black/85 bg-[url(/public/bg-img.png)] bg-cover bg-center bg-fixed  bg-blend-multiply border border-green-400/30 backdrop-blur-[1px] w-full max-w-lg p-4 shadow-xl relative border-t-4 border-t-orange-400">
-        <button onclick="this.closest('#addFaqModal').classList.add('hidden')" class="absolute top-6 right-6 text-zinc-500 hover:text-white">
-            <i class="fas fa-times text-xl"></i>
+<div id="addFaqModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-[#08170f] border border-emerald-400/20 rounded-3xl w-full max-w-lg p-6 shadow-2xl relative">
+        <button onclick="this.closest('#addFaqModal').classList.add('hidden')" class="absolute top-5 right-5 text-zinc-500 hover:text-white">
+            <i class="fas fa-times text-lg"></i>
         </button>
-        <h3 class="text-xl font-bold mb-4 text-orange-400">New FAQ</h3>
+        <h3 class="text-lg font-semibold mb-4 text-white">New FAQ</h3>
         <form action="{{ route('admin.faqs.store') }}" method="POST">
             @csrf
             <div class="space-y-4">
-                <div class="flex flex-col gap-1.5 mb-3">
-                    <label class="text-white/60 font-medium ml-1 text-sm">Question</label>
-                    <input type="text" name="question" required class="w-full p-3 rounded-lg bg-[#b0a6df]/10 outline outline-[#b0a6df]/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70">
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-zinc-400 font-medium text-xs">Question</label>
+                    <input type="text" name="question" required class="w-full p-2.5 text-sm">
                 </div>
-                <div class="flex flex-col gap-1.5 mb-3">
-                    <label class="text-white/60 font-medium ml-1 text-sm">Answer</label>
-                    <textarea name="answer" rows="4" required class="w-full p-3 rounded-lg bg-[#b0a6df]/10 outline outline-[#b0a6df]/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70"></textarea>
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-zinc-400 font-medium text-xs">Answer</label>
+                    <textarea name="answer" rows="4" required class="w-full p-2.5 text-sm"></textarea>
                 </div>
-                <button type="submit" class="px-4 py-2 bg-orange-400 rounded-lg mt-3 text-xs font-mono font-bold uppercase">Save FAQ</button>
+                <button type="submit" class="px-5 py-2.5 bg-orange-500 hover:bg-orange-400 text-zinc-950 rounded-xl text-xs font-semibold transition">Save FAQ</button>
             </div>
         </form>
     </div>
 </div>
 
 <!-- Edit Modal -->
-<div id="editFaqModal" class="hidden fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-    <div class="bg-black/85 bg-[url(/public/bg-img.png)] bg-cover bg-center bg-fixed  bg-blend-multiply border border-green-400/30 backdrop-blur-[1px] w-full max-w-lg p-4 shadow-xl relative border-t-4 border-t-orange-400">
-        <button onclick="this.closest('#editFaqModal').classList.add('hidden')" class="absolute top-6 right-6 text-zinc-500 hover:text-white">
-            <i class="fas fa-times text-xl"></i>
+<div id="editFaqModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-[#08170f] border border-emerald-400/20 rounded-3xl w-full max-w-lg p-6 shadow-2xl relative">
+        <button onclick="this.closest('#editFaqModal').classList.add('hidden')" class="absolute top-5 right-5 text-zinc-500 hover:text-white">
+            <i class="fas fa-times text-lg"></i>
         </button>
-        <h3 class="text-xl font-bold mb-4 text-orange-400">Edit FAQ</h3>
+        <h3 class="text-lg font-semibold mb-4 text-white">Edit FAQ</h3>
         <form id="editFaqForm" method="POST">
             @csrf
             @method('PUT')
             <div class="space-y-4">
                 <div>
-                    <label class="text-white/60 font-medium ml-1 text-sm">Question</label>
-                    <input type="text" name="question" id="edit_question" required class="w-full p-3 rounded-lg bg-[#b0a6df]/10 outline outline-[#b0a6df]/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70">
+                    <label class="text-zinc-400 font-medium text-xs block mb-1.5">Question</label>
+                    <input type="text" name="question" id="edit_question" required class="w-full p-2.5 text-sm">
                 </div>
                 <div>
-                    <label class="text-white/60 font-medium ml-1 text-sm">Answer</label>
-                    <textarea name="answer" id="edit_answer" rows="4" required class="w-full p-3 rounded-lg bg-[#b0a6df]/10 outline outline-[#b0a6df]/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70"></textarea>
+                    <label class="text-zinc-400 font-medium text-xs block mb-1.5">Answer</label>
+                    <textarea name="answer" id="edit_answer" rows="4" required class="w-full p-2.5 text-sm"></textarea>
                 </div>
-                <button type="submit" class="w-fit bg-orange-400 px-4 py-2 rounded-lg mt-3 text-xs font-mono uppercase font-bold">Update FAQ</button>
+                <button type="submit" class="px-5 py-2.5 bg-orange-500 hover:bg-orange-400 text-zinc-950 rounded-xl text-xs font-semibold transition">Update FAQ</button>
             </div>
         </form>
     </div>

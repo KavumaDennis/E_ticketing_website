@@ -111,7 +111,7 @@
                             <img src="{{ asset('storage/' . $media->path) }}"
                                 onclick="openFullMediaViewer('{{ asset('storage/' . $media->path) }}', 'image')"
                                 class="w-full h-full object-cover transition-transform duration-700 opacity-90 group-hover/media:opacity-100"
-                                alt="{{ $trend->title }}">
+                                alt="{{ $trend->caption }}">
                         @endif
                     </div>
                 @empty
@@ -129,7 +129,7 @@
                             <img src="{{ $trend->first_media_url }}"
                                 onclick="openFullMediaViewer('{{ $trend->first_media_url }}', 'image')"
                                 class="w-full h-full object-cover"
-                                alt="{{ $trend->title }}">
+                                alt="{{ $trend->caption }}">
                         @endif
                     </div>
                 @endforelse
@@ -224,7 +224,7 @@
                     </svg>
                 </button>
                 <button
-                    onclick="openShareModal({{ $trend->id }}, '{{ addslashes($trend->title) }}', '{{ route('trends.show', $trend->id) }}')"
+                    onclick="openShareModal({{ $trend->id }}, '{{ addslashes($trend->caption) }}', '{{ route('trends.show', $trend->id) }}')"
                     class="interaction-btn group/share text-white/80">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -243,11 +243,11 @@
                     <span
                         class="font-semibold text-orange-400/90 mr-1 capitalize">{{ $trend->user->first_name }}:</span>
                     <span class="text-white/60 font-light leading-relaxed"
-                        x-show="!expanded">{{ Str::limit($trend->body, 120) }}</span>
+                        x-show="!expanded">{{ Str::limit($trend->caption, 120) }}</span>
                     <span class="text-white/60 font-light leading-relaxed" x-show="expanded"
-                        x-cloak>{{ $trend->body }}</span>
+                        x-cloak>{{ $trend->caption }}</span>
 
-                    @if (strlen($trend->body) > 120)
+                    @if (strlen($trend->caption) > 120)
                         <button @click="expanded = !expanded"
                             class="text-orange-400/80 hover:text-orange-400 text-xs font-bold ml-1 transition-colors"
                             x-text="expanded ? 'show less' : '...more'"></button>

@@ -10,6 +10,9 @@ class ConversationParticipant extends Model
         'conversation_id',
         'user_id',
         'role',
+        'joined_at',
+        'banned_at',
+        'ban_reason',
         'cleared_at',
         'deleted_at',
         'muted_until',
@@ -19,6 +22,8 @@ class ConversationParticipant extends Model
     ];
 
     protected $casts = [
+        'joined_at' => 'datetime',
+        'banned_at' => 'datetime',
         'cleared_at' => 'datetime',
         'deleted_at' => 'datetime',
         'muted_until' => 'datetime',

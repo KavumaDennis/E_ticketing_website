@@ -15,6 +15,11 @@ class TicketTransfer extends Model
         'recipient_email',
         'status',
         'token',
+        'expires_at',
+    ];
+
+    protected $casts = [
+        'expires_at' => 'datetime',
     ];
 
     public function ticket()

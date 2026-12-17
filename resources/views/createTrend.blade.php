@@ -87,8 +87,8 @@
             <div class="col-span-1 lg:col-span-3 w-full p-0.5 min-h-screen lg:h-full flex flex-col justify-between">
                 <div class="bg-green-400/10 border border-green-400/10 p-4 sm:p-5 min-h-screen lg:h-full flex items-center ">
                     <form id="trend-form" x-data="{
-                        title: '{{ old('title', '') }}',
-                        body: '{{ old('body', '') }}',
+                        caption: '{{ old('caption', '') }}',
+
                         taggedEvent: null
                     }" action="{{ route('trends.store') }}" method="POST"
                         enctype="multipart/form-data" class="flex flex-col items-center gap-5 text-white/30 w-full max-w-2xl mx-auto"
@@ -199,18 +199,6 @@
                                 <p class="text-red-400 text-xs ml-1 mt-1">{{ $message }}</p>
                             @enderror
                         </div>
-
-                        {{-- Title Field --}}
-                        <div class="flex flex-col gap-2 w-full">
-                            <label for="title" class="text-white/60 font-medium ml-1 text-sm">Trend Title</label>
-                            <input id="title" type="text" name="title" x-model="title"
-                                placeholder="Enter your trend title"
-                                class="p-3 rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70">
-                            @error('title')
-                                <p class="text-red-400 text-xs ml-1">{{ $message }}</p>
-                            @enderror
-                        </div>
-
                         {{-- TAG EVENT FIELD --}}
                         <div class="flex flex-col gap-2 w-full relative">
                             <label for="event_tag" class="text-white/60 font-medium ml-1 text-sm">Tag an Event
@@ -228,13 +216,12 @@
                                 class="absolute z-50 top-full left-0 bg-zinc-900 border border-white/10 p-2 rounded-2xl max-h-60 overflow-auto hidden w-full shadow-2xl backdrop-blur-xl">
                             </ul>
                         </div>
-
-                        {{-- Body Field --}}
+                        {{-- Caption Field --}}
                         <div class="flex flex-col gap-2 w-full">
-                            <label for="body" class="text-white/60 font-medium ml-1 text-sm">Trend Body</label>
-                            <textarea id="body" name="body" rows="4" x-model="body" placeholder="Write your trend..."
+                            <label for="caption" class="text-white/60 font-medium ml-1 text-sm">Trend Caption</label>
+                            <textarea id="caption" name="caption" rows="4" x-model="caption" placeholder="Write your trend caption..." required
                                 class="p-3 rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70"></textarea>
-                            @error('body')
+                            @error('caption')
                                 <p class="text-red-400 text-xs ml-1">{{ $message }}</p>
                             @enderror
                         </div>

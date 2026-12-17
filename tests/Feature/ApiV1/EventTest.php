@@ -193,12 +193,19 @@ public function test_unauthenticated_cannot_create_event(): void
             ->postJson("/api/v1/events/{$event->id}/save");
 
         $response->assertStatus(200)
-            ->assertJsonPath('data.is_saved', true);
+            ->assertJsonPath('data.is_saved', true)
+            ->assertJsonPath('data.saves_count', 1);
 
         $this->assertDatabaseHas('saved_events', [
             'user_id' => $user->id,
             'event_id' => $event->id,
         ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson("/api/v1/events/{$event->id}/save")
+            ->assertOk()
+            ->assertJsonPath('data.is_saved', false)
+            ->assertJsonPath('data.saves_count', 0);
     }
 
     public function test_comment_event(): void

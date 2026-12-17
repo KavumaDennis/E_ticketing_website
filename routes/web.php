@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\MobileEcosystemAdminController;
 use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,44 +41,136 @@ use App\Http\Controllers\{
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/', [AdminController::class, 'index'])->name('admin.dashboard');
 
+    // Users
     Route::get('/users', [AdminController::class, 'users'])->name('admin.users');
+    Route::get('/users/{user}', [AdminController::class, 'showUser'])->name('admin.users.show');
+    Route::put('/users/{user}', [AdminController::class, 'updateUser'])->name('admin.users.update');
+    Route::post('/users/{user}/tokens', [AdminController::class, 'adjustUserTokens'])->name('admin.users.tokens');
     Route::delete('/users/{user}', [AdminController::class, 'deleteUser'])->name('admin.users.delete');
 
+    // Organizers (Deep Settings, Verification, Team, Analytics)
     Route::get('/organizers', [AdminController::class, 'organizers'])->name('admin.organizers');
     Route::post('/organizers/{organizer}/verify', [AdminController::class, 'verifyOrganizer'])->name('admin.organizers.verify');
+    Route::get('/organizers/{organizer}/edit', [AdminController::class, 'editOrganizer'])->name('admin.organizers.edit');
+    Route::put('/organizers/{organizer}', [AdminController::class, 'updateOrganizer'])->name('admin.organizers.update');
+    Route::get('/organizers/{organizer}/analytics', [AdminController::class, 'organizerAnalytics'])->name('admin.organizers.analytics');
+    Route::post('/organizers/{organizer}/members', [AdminController::class, 'addOrganizerMember'])->name('admin.organizers.members.add');
+    Route::put('/organizers/{organizer}/members/{member}', [AdminController::class, 'updateOrganizerMember'])->name('admin.organizers.members.update');
+    Route::delete('/organizers/{organizer}/members/{member}', [AdminController::class, 'removeOrganizerMember'])->name('admin.organizers.members.remove');
     Route::delete('/organizers/{organizer}', [AdminController::class, 'deleteOrganizer'])->name('admin.organizers.delete');
 
+    // Events (Full View, Edit, Boost, PULSE/Marketing Overrides, Delete)
     Route::get('/events', [AdminController::class, 'events'])->name('admin.events');
+    Route::get('/events/{event}', [AdminController::class, 'showEvent'])->name('admin.events.show');
+    Route::get('/events/{event}/edit', [AdminController::class, 'editEvent'])->name('admin.events.edit');
+    Route::put('/events/{event}', [AdminController::class, 'updateEvent'])->name('admin.events.update');
+    Route::post('/events/{event}/toggle-boost', [AdminController::class, 'toggleEventBoost'])->name('admin.events.toggle-boost');
+    Route::put('/events/{event}/pulse-settings', [AdminController::class, 'updateEventPulseSettings'])->name('admin.events.pulse-settings');
+    Route::put('/events/{event}/marketing-campaign', [AdminController::class, 'updateEventMarketingCampaign'])->name('admin.events.marketing-campaign');
+    Route::delete('/event-comments/{comment}', [AdminController::class, 'deleteEventComment'])->name('admin.event-comments.delete');
     Route::delete('/events/{event}', [AdminController::class, 'deleteEvent'])->name('admin.events.delete');
 
+    // Finance, Payouts, Promos, Payment Flags
     Route::get('/finance', [AdminController::class, 'finance'])->name('admin.finance');
+    Route::get('/payouts', [AdminController::class, 'payouts'])->name('admin.payouts');
+    Route::post('/payouts/{payout}/status', [AdminController::class, 'updatePayoutStatus'])->name('admin.payouts.update-status');
+    Route::get('/promos', [AdminController::class, 'promos'])->name('admin.promos');
+    Route::post('/promos/{promo}/toggle', [AdminController::class, 'togglePromo'])->name('admin.promos.toggle');
+    Route::delete('/promos/{promo}', [AdminController::class, 'deletePromo'])->name('admin.promos.delete');
+    Route::get('/payment-flags', [AdminController::class, 'paymentFlags'])->name('admin.payment-flags');
+    Route::post('/payment-flags/{flag}', [AdminController::class, 'updatePaymentFlag'])->name('admin.payment-flags.update');
 
+    // FAQs, Reviews, Trends
     Route::get('/faqs', [AdminController::class, 'faqs'])->name('admin.faqs');
     Route::post('/faqs', [AdminController::class, 'storeFaq'])->name('admin.faqs.store');
     Route::put('/faqs/{faq}', [AdminController::class, 'updateFaq'])->name('admin.faqs.update');
     Route::delete('/faqs/{faq}', [AdminController::class, 'deleteFaq'])->name('admin.faqs.delete');
-
     Route::get('/reviews', [AdminController::class, 'reviews'])->name('admin.reviews');
     Route::delete('/reviews/{review}', [AdminController::class, 'deleteReview'])->name('admin.reviews.delete');
-
-    // Trends Management
     Route::get('/trends', [AdminController::class, 'trends'])->name('admin.trends');
+    Route::put('/trends/{trend}', [AdminController::class, 'updateTrend'])->name('admin.trends.update');
     Route::post('/trends/{trend}/toggle-editors-pick', [AdminController::class, 'toggleEditorsPick'])->name('admin.trends.toggle-editors-pick');
+    Route::delete('/trends/{trend}', [AdminController::class, 'deleteTrend'])->name('admin.trends.delete');
 
-    // New Management Suite
-    Route::get('/payouts', [AdminController::class, 'payouts'])->name('admin.payouts');
-    Route::post('/payouts/{payout}/status', [AdminController::class, 'updatePayoutStatus'])->name('admin.payouts.update-status');
+    // --- MOBILE ECOSYSTEM CONTROL CENTER ---
+    // PULSE Live & Moments
+    Route::get('/pulse', [MobileEcosystemAdminController::class, 'pulse'])->name('admin.pulse');
+    Route::post('/pulse/streams/{stream}/terminate', [MobileEcosystemAdminController::class, 'terminateStream'])->name('admin.pulse.streams.terminate');
+    Route::post('/pulse/streams/{stream}/flag', [MobileEcosystemAdminController::class, 'toggleStreamFlag'])->name('admin.pulse.streams.flag');
+    Route::delete('/pulse/streams/{stream}', [MobileEcosystemAdminController::class, 'deleteStream'])->name('admin.pulse.streams.delete');
+    Route::post('/pulse/moments/{moment}/moderate', [MobileEcosystemAdminController::class, 'moderateMoment'])->name('admin.pulse.moments.moderate');
+    Route::delete('/pulse/moments/{moment}', [MobileEcosystemAdminController::class, 'deleteMoment'])->name('admin.pulse.moments.delete');
+    Route::post('/pulse/reports/{report}/resolve', [MobileEcosystemAdminController::class, 'resolvePulseReport'])->name('admin.pulse.reports.resolve');
 
+    // Social Hub (Postcards, Memories, Experiences)
+    Route::get('/social', [MobileEcosystemAdminController::class, 'social'])->name('admin.social');
+    Route::put('/social/postcards/{postcard}', [MobileEcosystemAdminController::class, 'updatePostcard'])->name('admin.social.postcards.update');
+    Route::delete('/social/postcards/{postcard}', [MobileEcosystemAdminController::class, 'deletePostcard'])->name('admin.social.postcards.delete');
+    Route::delete('/social/memories/{memory}', [MobileEcosystemAdminController::class, 'deleteMemory'])->name('admin.social.memories.delete');
+    Route::delete('/social/experiences/{experience}', [MobileEcosystemAdminController::class, 'deleteExperience'])->name('admin.social.experiences.delete');
 
-    Route::get('/organizers/{organizer}/edit', [AdminController::class, 'editOrganizer'])->name('admin.organizers.edit');
-    Route::put('/organizers/{organizer}', [AdminController::class, 'updateOrganizer'])->name('admin.organizers.update');
-    Route::get('/organizers/{organizer}/analytics', [AdminController::class, 'organizerAnalytics'])->name('admin.organizers.analytics');
+    // Communities, Messaging & Calls
+    Route::get('/communities', [MobileEcosystemAdminController::class, 'communities'])->name('admin.communities');
+    Route::put('/communities/{community}', [MobileEcosystemAdminController::class, 'updateCommunity'])->name('admin.communities.update');
+    Route::delete('/communities/{community}', [MobileEcosystemAdminController::class, 'deleteCommunity'])->name('admin.communities.delete');
+    Route::delete('/conversations/{conversation}', [MobileEcosystemAdminController::class, 'deleteConversation'])->name('admin.conversations.delete');
+    Route::post('/calls/{call}/end', [MobileEcosystemAdminController::class, 'endCall'])->name('admin.calls.end');
 
-    Route::get('/promos', [AdminController::class, 'promos'])->name('admin.promos');
-    Route::delete('/promos/{promo}', [AdminController::class, 'deletePromo'])->name('admin.promos.delete');
+    // Event Match
+    Route::get('/matches', [MobileEcosystemAdminController::class, 'matches'])->name('admin.matches');
+    Route::post('/matches/{match}/end', [MobileEcosystemAdminController::class, 'endMatch'])->name('admin.matches.end');
+    Route::delete('/matches/{match}', [MobileEcosystemAdminController::class, 'deleteMatch'])->name('admin.matches.delete');
+    Route::post('/match-requests/{matchRequest}/dismiss-report', [MobileEcosystemAdminController::class, 'dismissMatchReport'])->name('admin.match-requests.dismiss');
+    Route::delete('/match-requests/{matchRequest}', [MobileEcosystemAdminController::class, 'deleteMatchRequest'])->name('admin.match-requests.delete');
+    Route::post('/matching-groups/{group}/close', [MobileEcosystemAdminController::class, 'closeMatchingGroup'])->name('admin.matching-groups.close');
+    Route::delete('/matching-groups/{group}', [MobileEcosystemAdminController::class, 'deleteMatchingGroup'])->name('admin.matching-groups.delete');
 
-    Route::get('/payment-flags', [AdminController::class, 'paymentFlags'])->name('admin.payment-flags');
-    Route::post('/payment-flags/{flag}', [AdminController::class, 'updatePaymentFlag'])->name('admin.payment-flags.update');
+    // Places, Venue Claims & Daily Plans
+    Route::get('/places', [MobileEcosystemAdminController::class, 'places'])->name('admin.places');
+    Route::post('/places', [MobileEcosystemAdminController::class, 'storePlace'])->name('admin.places.store');
+    Route::put('/places/{place}', [MobileEcosystemAdminController::class, 'updatePlace'])->name('admin.places.update');
+    Route::delete('/places/{place}', [MobileEcosystemAdminController::class, 'deletePlace'])->name('admin.places.delete');
+    Route::post('/venue-claims/{claim}/decide', [MobileEcosystemAdminController::class, 'decideVenueClaim'])->name('admin.venue-claims.decide');
+    Route::delete('/venue-claims/{claim}', [MobileEcosystemAdminController::class, 'deleteVenueClaim'])->name('admin.venue-claims.delete');
+    Route::post('/daily-plans/{plan}/toggle-hidden', [MobileEcosystemAdminController::class, 'toggleDailyPlanHidden'])->name('admin.daily-plans.toggle');
+    Route::delete('/daily-plans/{plan}', [MobileEcosystemAdminController::class, 'deleteDailyPlan'])->name('admin.daily-plans.delete');
+
+    // Wishlists, Ticket Gifts & Chip-In Pools
+    Route::get('/wishlists', [MobileEcosystemAdminController::class, 'wishlists'])->name('admin.wishlists');
+    Route::delete('/wishlists/items/{item}', [MobileEcosystemAdminController::class, 'deleteWishlistItem'])->name('admin.wishlists.items.delete');
+    Route::post('/wishlists/pools/{pool}/status', [MobileEcosystemAdminController::class, 'updateWishlistPoolStatus'])->name('admin.wishlists.pools.status');
+    Route::delete('/wishlists/pools/{pool}', [MobileEcosystemAdminController::class, 'deleteWishlistPool'])->name('admin.wishlists.pools.delete');
+
+    // Fan Marketing, Promoter Payouts, Hype Challenges & Squad Drops
+    Route::get('/marketing', [MobileEcosystemAdminController::class, 'marketing'])->name('admin.marketing');
+    Route::post('/marketing/promoter-payouts/{payout}/decide', [MobileEcosystemAdminController::class, 'decidePromoterPayout'])->name('admin.marketing.payouts.decide');
+    Route::put('/marketing/campaigns/{campaign}', [MobileEcosystemAdminController::class, 'updateMarketingCampaign'])->name('admin.marketing.campaigns.update');
+    Route::post('/marketing/challenges/{challenge}/status', [MobileEcosystemAdminController::class, 'updateHypeChallengeStatus'])->name('admin.marketing.challenges.status');
+    Route::delete('/marketing/challenges/{challenge}', [MobileEcosystemAdminController::class, 'deleteHypeChallenge'])->name('admin.marketing.challenges.delete');
+    Route::delete('/marketing/squads/{squad}', [MobileEcosystemAdminController::class, 'deleteSquadDrop'])->name('admin.marketing.squads.delete');
+
+    // Vibe Map & Live Engagement (Flash Drops, Vibe Polls, Crowd Prompts)
+    Route::get('/engagement', [MobileEcosystemAdminController::class, 'engagement'])->name('admin.engagement');
+    Route::post('/engagement/flash-drops', [MobileEcosystemAdminController::class, 'storeFlashDrop'])->name('admin.engagement.drops.store');
+    Route::post('/engagement/flash-drops/{drop}/status', [MobileEcosystemAdminController::class, 'updateFlashDropStatus'])->name('admin.engagement.drops.status');
+    Route::delete('/engagement/flash-drops/{drop}', [MobileEcosystemAdminController::class, 'deleteFlashDrop'])->name('admin.engagement.drops.delete');
+    Route::post('/engagement/polls', [MobileEcosystemAdminController::class, 'storeVibePoll'])->name('admin.engagement.polls.store');
+    Route::post('/engagement/polls/{poll}/toggle', [MobileEcosystemAdminController::class, 'closeVibePoll'])->name('admin.engagement.polls.toggle');
+    Route::delete('/engagement/polls/{poll}', [MobileEcosystemAdminController::class, 'deleteVibePoll'])->name('admin.engagement.polls.delete');
+    Route::delete('/engagement/prompts/{prompt}', [MobileEcosystemAdminController::class, 'deleteCrowdPrompt'])->name('admin.engagement.prompts.delete');
+
+    // Rewards, Achievements, Ledger & Event Passport
+    Route::get('/rewards', [MobileEcosystemAdminController::class, 'rewards'])->name('admin.rewards');
+    Route::put('/rewards/rules/{rule}', [MobileEcosystemAdminController::class, 'updateRewardRule'])->name('admin.rewards.rules.update');
+    Route::put('/rewards/achievements/{achievement}', [MobileEcosystemAdminController::class, 'updateAchievement'])->name('admin.rewards.achievements.update');
+    Route::post('/rewards/ledger/{entry}/reverse', [MobileEcosystemAdminController::class, 'reverseLedgerEntry'])->name('admin.rewards.ledger.reverse');
+    Route::delete('/rewards/stamps/{stamp}', [MobileEcosystemAdminController::class, 'deletePassportStamp'])->name('admin.rewards.stamps.delete');
+
+    // Tickets & Transfers
+    Route::get('/tickets', [MobileEcosystemAdminController::class, 'tickets'])->name('admin.tickets');
+    Route::post('/tickets/{ticket}/toggle-checkin', [MobileEcosystemAdminController::class, 'toggleTicketCheckIn'])->name('admin.tickets.toggle-checkin');
+    Route::delete('/tickets/{ticket}', [MobileEcosystemAdminController::class, 'deleteTicket'])->name('admin.tickets.delete');
+    Route::post('/ticket-transfers/{transfer}/cancel', [MobileEcosystemAdminController::class, 'cancelTicketTransfer'])->name('admin.ticket-transfers.cancel');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -102,8 +195,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/user/dashboard/profile', [DashboardController::class, 'profile'])->name('user.dashboard.profile'); // B - profile style
     Route::put('/user/dashboard/profile', [DashboardController::class, 'updateProfile'])->name('user.dashboard.updateProfile');
     Route::post('/user/dashboard/experiences', [ExperienceController::class, 'store'])->name('experiences.store');
-    Route::delete('/user/dashboard/experiences/{experience}', [ExperienceController::class, 'destroy'])->name('experiences.destroy');
-    Route::post('/experiences/{experience}/view', [ExperienceController::class, 'view'])->name('experiences.view');
+    Route::delete('/user/dashboard/experiences/{postcard}', [ExperienceController::class, 'destroy'])->name('experiences.destroy');
+    Route::post('/experiences/{postcard}/view', [ExperienceController::class, 'view'])->name('experiences.view');
     Route::get('/user/dashboard/events', [DashboardController::class, 'events'])->name('user.dashboard.events'); // C - cards grid
     Route::get('/user/dashboard/trends', [DashboardController::class, 'trends'])->name('user.dashboard.trends'); // C - cards grid
     Route::get('/user/dashboard/security', [DashboardController::class, 'security'])->name('user.dashboard.security');
@@ -187,8 +280,10 @@ Route::get('/trends', [TrendsController::class, 'index'])->name('trends');
 Route::post('/trends/{trend}/comment', [TrendsController::class, 'comment'])->middleware('auth')->name('trends.comment');
 Route::get('/events/search', [TrendsController::class, 'search'])->name('events.search');
 
-Route::post('/trends/comment/{comment}/like', [TrendsController::class, 'likeComment'])->name('trends.comment.like');
-Route::delete('/trends/comment/{comment}', [TrendsController::class, 'deleteComment'])->name('trends.comment.delete');
+Route::middleware('auth')->group(function () {
+    Route::post('/trends/comment/{comment}/like', [TrendsController::class, 'likeComment'])->name('trends.comment.like');
+    Route::delete('/trends/comment/{comment}', [TrendsController::class, 'deleteComment'])->name('trends.comment.delete');
+});
 
 
 Route::middleware('auth')->group(function () {
@@ -230,23 +325,19 @@ Route::get('/events/{id}', [EventsController::class, 'singleEvent'])->name('even
 
 // 👥 Organizers
 Route::get('/organizers', [OrganizersController::class, 'index'])->name('organizers');
-    // Waitlist
+Route::get('/organizer/create', [OrganizersController::class, 'organizer_create'])->name('organizer.create');
+
+// 🔐 Protected Organizer, Waitlist & Review actions
+Route::middleware('auth')->group(function () {
     Route::post('/events/{event}/waitlist/join', [WaitlistController::class, 'join'])->name('waitlist.join');
     Route::post('/events/{event}/waitlist/leave', [WaitlistController::class, 'leave'])->name('waitlist.leave');
-
-    Route::get('/organizer/create', [OrganizersController::class, 'organizer_create'])->name('organizer.create');
-
-// 🔐 Protected Organizer actions
-Route::middleware('auth')->group(function () {
     Route::post('/organizer/store', [OrganizersController::class, 'store'])->name('organizer_store');
     Route::get('/organizer/signup', [OrganizersController::class, 'organizer_signup'])->name('organizer.signup');
     Route::post('/organizer/tier/buy', [TierController::class, 'buyTier'])->name('organizer.tier.buy');
     Route::get('/organizer/tier/callback', [TierController::class, 'callback'])->name('organizer.tier.callback');
-});
-
-    // Event Reviews
     Route::post('/reviews', [ReviewController::class, 'store'])->name('reviews.store');
     Route::delete('/reviews/{review}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
+});
 
     Route::post('/organizer/{organizer}/follow', [OrganizerFollowController::class, 'toggleFollow'])
         ->middleware('auth')
@@ -263,10 +354,16 @@ Route::view('/payment-policy', 'static.payment-policy')->name('payment-policy');
 Route::get('/user/{user}', [UserController::class, 'show'])->name('user.profile');
 Route::get('/api/users/{user}/experiences', [ExperienceController::class, 'userExperiences'])->name('api.user.experiences');
 Route::get('/u/{username}', [UserController::class, 'showByUsername'])->name('user.profile.username');
-Route::post('/user/{user}/follow', [UserController::class, 'follow'])->name('user.follow');
-Route::delete('/user/{user}/unfollow', [UserController::class, 'unfollow'])->name('user.unfollow');
+Route::middleware('auth')->group(function () {
+    Route::post('/user/{user}/follow', [UserController::class, 'follow'])->name('user.follow');
+    Route::delete('/user/{user}/unfollow', [UserController::class, 'unfollow'])->name('user.unfollow');
+});
 
 Route::get('/tags/{tag}', [TagController::class, 'show'])->name('tags.show');
+
+// Flutterwave redirect callback must remain reachable from mobile in-app browsers
+// (which lack a Laravel web session cookie); verification is enforced server-side via Flutterwave API.
+Route::get('/flutterwave/callback', [FlutterwaveController::class, 'callback'])->name('flutterwave.callback');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // Payment Related
@@ -276,7 +373,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Flutterwave Integration
     Route::post('/flutterwave/pay', [FlutterwaveController::class, 'initialize'])->name('flutterwave.pay');
-    Route::get('/flutterwave/callback', [FlutterwaveController::class, 'callback'])->name('flutterwave.callback');
 
     // Ticket Transfers
     Route::get('/ticket/transfer/accept/{token}', [TicketController::class, 'processTransfer'])->name('ticket.transfer.accept');
@@ -323,9 +419,43 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 // Ticket Viewing & Downloading
 
 
-// Ticket Viewing & Downloading
-Route::get('/ticket/view/{purchase}', [TicketController::class, 'viewPurchase'])->name('ticket.view');
-Route::get('/ticket/{code}', [TicketController::class, 'show'])->name('ticket.show');
-Route::get('/ticket/{code}/download', [TicketController::class, 'download'])->name('ticket.download');
-Route::post('/ticket/{ticket}/transfer', [TicketController::class, 'transfer'])->name('ticket.transfer');
-Route::post('/ticket/transfer/{transfer}/cancel', [TicketController::class, 'cancelTransfer'])->name('ticket.transfer.cancel');
+// Ticket Viewing, Downloading & Transfer Initiation (authenticated owners only)
+Route::middleware('auth')->group(function () {
+    Route::get('/ticket/view/{purchase}', [TicketController::class, 'viewPurchase'])->name('ticket.view');
+    Route::get('/ticket/{code}', [TicketController::class, 'show'])->name('ticket.show');
+    Route::get('/ticket/{code}/download', [TicketController::class, 'download'])->name('ticket.download');
+    Route::post('/ticket/{ticket}/transfer', [TicketController::class, 'transfer'])->name('ticket.transfer');
+    Route::post('/ticket/transfer/{transfer}/cancel', [TicketController::class, 'cancelTransfer'])->name('ticket.transfer.cancel');
+});
+
+// Public trackable event referral & Squad Drop share landing (rich Open Graph previews + deep link)
+Route::get('/e/{event}', [\App\Http\Controllers\ReferralLandingController::class, 'show'])->name('events.referral-landing');
+
+// Public Wishlist Chip-In Pool share landing (rich Open Graph + deep link)
+Route::get('/w/{uuid}', function (string $uuid) {
+    $pool = \App\Models\WishlistGiftPool::with(['recipient', 'event'])
+        ->where('uuid', $uuid)
+        ->firstOrFail();
+    $recipientName = $pool->recipient?->full_name ?: '@'.($pool->recipient?->username ?? 'a friend');
+    $eventName = $pool->event?->event_name ?? 'Akavaako Event';
+    $pct = $pool->target_amount > 0 ? min(100, (int) round(($pool->raised_amount / $pool->target_amount) * 100)) : 0;
+    $remaining = max(0, (float) $pool->target_amount - (float) $pool->raised_amount);
+    $deepLink = 'akavaako://wishlist/pool/'.$pool->id;
+
+    return response(
+        '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        .'<title>Chip in for '.e($recipientName).' — '.e($eventName).'</title>'
+        .'<meta property="og:title" content="Chip in for '.e($recipientName).'\'s '.e($eventName).' ticket">'
+        .'<meta property="og:description" content="'.e($pct.'% funded · '.$pool->currency.' '.number_format($remaining).' left to unlock!').'">'
+        .'</head><body style="background:#05140C;color:#F9FAFB;font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;text-align:center">'
+        .'<div style="max-width:400px;width:100%;background:#0A2115;border:1px solid #FF8904;border-radius:20px;padding:24px">'
+        .'<p style="color:#FF8904;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 8px">'.e($pool->occasion_label ?: 'WISHLIST CHIP-IN').'</p>'
+        .'<h1 style="font-size:22px;margin:0 0 8px">'.e($recipientName).'\'s '.e($eventName).'</h1>'
+        .'<p style="color:#CBD5E1;font-size:14px;margin:0 0 16px">'.e($pool->currency.' '.number_format((float) $pool->raised_amount).' of '.$pool->currency.' '.number_format((float) $pool->target_amount).' ('.$pct.'% funded)').'</p>'
+        .'<div style="height:8px;background:#05140C;border-radius:999px;overflow:hidden;margin-bottom:20px"><div style="height:100%;width:'.$pct.'%;background:#05df72"></div></div>'
+        .'<a href="'.e($deepLink).'" style="display:inline-block;padding:12px 24px;border-radius:999px;background:#FF8904;color:#05140C;font-weight:700;text-decoration:none">Chip In on Akavaako</a>'
+        .'</div></body></html>',
+        200,
+        ['Content-Type' => 'text/html; charset=UTF-8']
+    );
+})->name('wishlist.pool.share');

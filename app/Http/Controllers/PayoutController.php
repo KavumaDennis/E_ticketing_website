@@ -57,10 +57,8 @@ class PayoutController extends Controller
             abort(403);
         }
 
-        $balance = $organizer->getAvailableBalance();
-
         $request->validate([
-            'amount' => "required|numeric|min:5000|max:$balance",
+            'amount' => 'required|numeric|min:5000',
             'payment_method' => 'required|in:momo,bank',
         ]);
 
@@ -76,13 +74,27 @@ class PayoutController extends Controller
             ) ?: 'Bank (details not set)';
         }
 
-        PayoutRequest::create([
-            'organizer_id' => $organizer->id,
-            'amount' => $request->amount,
-            'payment_method' => $request->payment_method,
-            'payment_details' => $details,
-            'status' => 'pending',
-        ]);
+        $created = \Illuminate\Support\Facades\DB::transaction(function () use ($organizer, $request, $details) {
+            /** @var Organizer $locked */
+            $locked = Organizer::whereKey($organizer->id)->lockForUpdate()->firstOrFail();
+            $available = $locked->getAvailableBalance();
+
+            if ((float) $request->amount > $available) {
+                return null;
+            }
+
+            return PayoutRequest::create([
+                'organizer_id' => $locked->id,
+                'amount' => $request->amount,
+                'payment_method' => $request->payment_method,
+                'payment_details' => $details,
+                'status' => 'pending',
+            ]);
+        });
+
+        if (! $created) {
+            return back()->withErrors(['amount' => 'Requested amount exceeds your available balance.'])->withInput();
+        }
 
         return back()->with('success', 'Payout request submitted successfully!');
     }

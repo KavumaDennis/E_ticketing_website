@@ -58,22 +58,26 @@ class OrganizerAnalyticsController extends Controller
 
     protected function asData(Organizer $organizer)
     {
-        // 1. Overview Stats
-        $monthlyRevenue = TicketPurchase::whereIn('event_id', $organizer->events->pluck('id'))
+        // 1. Overview Stats (use base_total in base currency, excluding platform fee, and current year)
+        $eventIds = $organizer->events->pluck('id');
+        $monthlyRevenue = TicketPurchase::whereIn('event_id', $eventIds)
             ->where('status', 'paid')
+            ->whereYear('created_at', now()->year)
             ->whereMonth('created_at', now()->month)
-            ->sum('total');
+            ->sum('base_total');
 
-        $totalTicketsSold = TicketPurchase::whereIn('event_id', $organizer->events->pluck('id'))
+        $totalTicketsSold = TicketPurchase::whereIn('event_id', $eventIds)
             ->where('status', 'paid')
+            ->where('quantity', '>', 0)
             ->sum('quantity');
 
-        $profileViews = EventView::whereIn('event_id', $organizer->events->pluck('id'))
+        $profileViews = EventView::whereIn('event_id', $eventIds)
             ->count();
 
         // 2. Ticket Type Distribution
-        $ticketTypeData = TicketPurchase::whereIn('event_id', $organizer->events->pluck('id'))
+        $ticketTypeData = TicketPurchase::whereIn('event_id', $eventIds)
             ->where('status', 'paid')
+            ->where('quantity', '>', 0)
             ->select('ticket_type', DB::raw('SUM(quantity) as total_sold'))
             ->groupBy('ticket_type')
             ->get();
@@ -81,11 +85,11 @@ class OrganizerAnalyticsController extends Controller
         // 3. Event Performance
         $eventPerformance = Event::where('organizer_id', $organizer->id)
             ->withCount(['ticketPurchases as tickets_sold' => function($query) {
-                $query->where('status', 'paid')->select(DB::raw('SUM(quantity)'));
+                $query->where('status', 'paid')->where('quantity', '>', 0)->select(DB::raw('SUM(quantity)'));
             }])
             ->withSum(['ticketPurchases as total_revenue' => function($query) {
                 $query->where('status', 'paid');
-            }], 'total')
+            }], 'base_total')
             ->withCount('views')
             ->withCount('waitlist')
             ->get()
@@ -99,7 +103,7 @@ class OrganizerAnalyticsController extends Controller
 
         
 
-        $waitlistTotal = Waitlist::whereIn('event_id', $organizer->events->pluck('id'))->count();
+        $waitlistTotal = Waitlist::whereIn('event_id', $eventIds)->count();
 
         // 5. Chart Data
         $chartData = [];
@@ -107,15 +111,16 @@ class OrganizerAnalyticsController extends Controller
         for ($i = 6; $i >= 0; $i--) {
             $date = now()->subDays($i)->format('Y-m-d');
             $labels[] = now()->subDays($i)->format('M d');
-            $chartData[] = TicketPurchase::whereIn('event_id', $organizer->events->pluck('id'))
+            $chartData[] = TicketPurchase::whereIn('event_id', $eventIds)
                 ->where('status', 'paid')
                 ->whereDate('created_at', $date)
-                ->sum('total');
+                ->sum('base_total');
         }
 
         // 6. Recent Sales
-        $recentSales = TicketPurchase::whereIn('event_id', $organizer->events->pluck('id'))
+        $recentSales = TicketPurchase::whereIn('event_id', $eventIds)
             ->where('status', 'paid')
+            ->where('quantity', '>', 0)
             ->with(['event', 'user'])
             ->latest()
             ->take(5)

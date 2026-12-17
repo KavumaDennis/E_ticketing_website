@@ -55,8 +55,14 @@
                             <span class="px-2 py-0.5 rounded-full bg-red-500/10 text-red-100 text-[10px] border border-red-500/20">Disabled</span>
                         @endif
                     </td>
-                    <td class="px-6 py-4 text-right">
-                        <form action="{{ route('admin.promos.delete', $promo->id) }}" method="POST" onsubmit="return confirm('Kill this promo code platform-wide?')">
+                    <td class="px-6 py-4 text-right whitespace-nowrap space-x-3">
+                        <form action="{{ route('admin.promos.toggle', $promo->id) }}" method="POST" class="inline">
+                            @csrf
+                            <button class="text-orange-400 hover:text-orange-300 text-xs font-mono tracking-tighter uppercase transition-colors">
+                                {{ $promo->status ? 'Disable' : 'Enable' }}
+                            </button>
+                        </form>
+                        <form action="{{ route('admin.promos.delete', $promo->id) }}" method="POST" onsubmit="return confirm('Kill this promo code platform-wide?')" class="inline">
                             @csrf
                             @method('DELETE')
                             <button class="text-red-400 hover:text-red-300 text-xs font-mono tracking-tighter uppercase transition-colors">Terminate</button>

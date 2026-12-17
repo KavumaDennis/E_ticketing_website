@@ -108,6 +108,69 @@ Auth. Resend / verify email.
 - `POST /api/v1/notifications/{notification}/read` — auth + owner.
 - `POST /api/v1/notifications/read-all` — auth.
 
+## Rewards
+
+- `GET  /api/v1/rewards/me` — auth; token `balance`, `reputation_score`, recent `ledger` + `reputation_events`.
+- `GET  /api/v1/rewards/quote` — auth; query `event_id`, `tickets`/`ticket_type`+`quantity`, `promo_code`, `tokens_to_apply`; server applies the 20% cap.
+
+> **Integrity**: balances and scores are server-owned. No endpoint accepts client-set balances; all mutations go through `RewardService` (idempotency keys, row locks, no-negative balances).
+
+## Social posts (45-minute lifetime)
+
+- `GET  /api/v1/posts` — auth; active (non-expired) feed, newest first; query `page`, `per_page`, `event_id`, `user_id`, `recaps_only`.
+- `POST /api/v1/posts` — auth; multipart `caption`, `event_id`, `privacy` (public/followers/private), `is_recap`, `media[0..3]`; **expiry is server-generated (now + 45 min)**.
+- `GET  /api/v1/posts/{post}` — auth + view access.
+- `DELETE /api/v1/posts/{post}` — auth + owner (204).
+- `POST /api/v1/posts/{post}/like` — auth; toggles like (unique per user).
+- `GET/POST /api/v1/posts/{post}/comments` — auth + view access; `comment`, `parent_id` for replies; paginated.
+- `POST/DELETE /api/v1/posts/{post}/repost` — auth; 24h repost preserving original attribution; privacy/deletion inherited.
+
+## Hashtags & memories
+
+- `GET  /api/v1/hashtags` — auth; query `q` (prefix search, case-normalized).
+- `GET  /api/v1/hashtags/{tag}/feed` — auth; active posts carrying the tag.
+- `GET  /api/v1/users/{user}/memories` — auth; `{ recaps[], attended_events[] }` (attendance from paid purchases only).
+
+## My Day reminders
+
+- `GET/PUT /api/v1/my-day/reminders` — auth + self; `{ enabled, count (2|3|5|7|10|12), start_hour, end_hour, sound_enabled }`. Randomized scheduling stays on-device.
+
+## Event Match
+
+- `POST/DELETE /api/v1/events/{event}/match/availability` — auth; `{ party_type: solo|group, note?, gender_preference? }`.
+- `GET  /api/v1/events/{event}/match/browse` — auth + must have opted in; opted-in others only (blocked users excluded; no precise locations or contact details).
+- `POST /api/v1/events/{event}/match/requests` — auth; multipart `{ recipient_id, intro?, photo? }` (photo stored privately).
+- `GET  /api/v1/match/requests/incoming` — auth; pending requests to the viewer, paginated.
+- `POST /api/v1/match/requests/{request}/decide` — auth + recipient; `{ decision: accepted|declined }`; accept opens/returns a conversation.
+- `POST /api/v1/match/requests/{request}/cancel` — auth + requester; pending only.
+- `POST /api/v1/match/requests/{request}/report` — auth + party; `{ reason? }` flags for moderation.
+
+## Events (additions)
+
+- `GET  /api/v1/events/{event}/attendees` — auth; `{ total_tickets_sold, opted_in_count, attendees[] }` (per-user rows = Event Match opt-ins only).
+
+## Tickets (additions)
+
+- `GET  /api/v1/ticket-transfers` — auth; transfers sent by or to the viewer, paginated.
+- `POST /api/v1/ticket-transfers/{transfer}/accept` — auth + recipient; transactional ownership move; rejects non-pending/expired (marks expired).
+- `POST /api/v1/ticket-transfers/{transfer}/decline` — auth + recipient; pending only.
+- Transfers expire 48h after creation (`expires_at`, server-generated).
+
+## Places & daily plans
+
+- `GET  /api/v1/places` — auth; query `q`, `trending`, paginated.
+- `GET  /api/v1/places/{place}` — auth; detail.
+- `GET  /api/v1/places/{place}/posts` — auth; active posts tagged at the place, paginated.
+- `POST /api/v1/places/{place}/claim` — auth; `{ business_name?, contact_email?, evidence? }`; creates a **pending** claim for review (never auto-grants).
+- `GET  /api/v1/daily-plans` — auth; query `user_id?`, `date?`; other users' plans respect `visibility` (public / followers / private / only_me).
+- `POST /api/v1/daily-plans` — auth; `{ title, subtitle?, starts_at?, kind, event_id?, place_id?, visibility? }`.
+- `PUT/DELETE /api/v1/daily-plans/{plan}` — auth + owner.
+- `POST /api/v1/daily-plans/reorder` — auth; `{ ordered_ids[] }`.
+
+## User search (contact discovery)
+
+- `GET  /api/v1/users/search?q=` — auth; username/name search returning **public profiles only** (no emails/phone numbers). Raw address-book upload is intentionally unsupported.
+
 ## Messaging
 
 - `GET  /api/v1/conversations` — auth; paginated + per-conversation `unread_messages_count`.

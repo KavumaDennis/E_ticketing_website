@@ -8,8 +8,8 @@ use App\Models\Trend;
 use App\Models\Organizer;
 use App\Models\Faq;
 use App\Models\User;
-use App\Models\ExperienceView;
-use App\Models\Experience;
+use App\Models\Postcard;
+use App\Models\PostcardView;
 use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -193,7 +193,6 @@ class DashboardController extends Controller
     // CARDS VIEW
     public function profile()
     {
-        \App\Models\Experience::where('expires_at', '<=', now())->delete();
         $user = Auth::user();
 
         $stats = [
@@ -223,8 +222,9 @@ class DashboardController extends Controller
             ->take(8)
             ->get();
 
-        $experiences = Experience::with(['views.viewer'])
+        $experiences = Postcard::with(['views.viewer', 'media'])
             ->where('user_id', $user->id)
+            ->where('kind', Postcard::KIND_EXPERIENCE)
             ->latest()
             ->get();
 
@@ -308,7 +308,6 @@ class DashboardController extends Controller
 
     private function getFollowedExperiencesPayload(User $user): array
     {
-        \App\Models\Experience::where('expires_at', '<=', now())->delete();
         $followedUsers = $user->following()->with('following')->get()->pluck('following')->filter();
         $followedUserIds = $followedUsers->pluck('id')->toArray();
 
@@ -324,7 +323,7 @@ class DashboardController extends Controller
                 $q->active();
             })
             ->with(['experiences' => function ($q) {
-                $q->active()->latest();
+                $q->active()->with('media')->latest();
             }])
             ->take(12)
             ->get();
@@ -333,9 +332,9 @@ class DashboardController extends Controller
             return $u->experiences->pluck('id');
         })->unique()->values();
 
-        $seenExperienceIds = ExperienceView::where('user_id', $user->id)
-            ->whereIn('experience_id', $activeExperienceIds)
-            ->pluck('experience_id')
+        $seenExperienceIds = PostcardView::where('user_id', $user->id)
+            ->whereIn('postcard_id', $activeExperienceIds)
+            ->pluck('postcard_id')
             ->toArray();
 
         return [

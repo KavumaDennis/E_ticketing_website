@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Trend;
+use App\Services\RewardEngine;
 
 class TrendObserver
 {
@@ -26,12 +27,16 @@ class TrendObserver
                 $notificationService->send(
                     $followerUser,
                     "New Post from {$user->first_name}",
-                    "{$user->first_name} just posted a new trend: '{$trend->title}'",
+                    "{$user->first_name} just posted a new trend: '{$trend->caption}'",
                     "info",
                     $trend,
                     route('trends.show', $trend->id)
                 );
             }
+        }
+
+        if ($user) {
+            RewardEngine::evaluateTrend($user, $trend);
         }
     }
 

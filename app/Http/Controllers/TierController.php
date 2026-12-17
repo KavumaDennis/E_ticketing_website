@@ -67,25 +67,47 @@ class TierController extends Controller
 
     public function callback(Request $request)
     {
-        $status = $request->status;
-        $txRef = $request->tx_ref; // e.g., tier-1-pro-random
-        $transactionId = $request->transaction_id;
+        $status = strtolower((string) $request->query('status', ''));
+        $txRef = (string) $request->query('tx_ref', '');
+        $transactionId = (string) $request->query('transaction_id', '');
 
-        if ($status === 'successful' || $status === 'completed') {
+        if (($status === 'successful' || $status === 'completed') && $transactionId !== '' && $txRef !== '') {
             $verification = $this->flutterwave->verifyTransaction($transactionId);
 
-            if ($verification && isset($verification['status']) && $verification['status'] === 'success' && $verification['data']['status'] === 'successful') {
-                
-                // Parse txRef: tier-{organizer_id}-{tier}-random
-                $parts = explode('-', $txRef);
-                if (count($parts) >= 3 && $parts[0] === 'tier') {
+            if (
+                $verification
+                && ($verification['status'] ?? null) === 'success'
+                && strtolower((string) ($verification['data']['status'] ?? '')) === 'successful'
+            ) {
+                $verifiedTxRef = (string) ($verification['data']['tx_ref'] ?? '');
+                $verifiedAmount = round((float) ($verification['data']['amount'] ?? 0), 2);
+                $verifiedCurrency = strtoupper((string) ($verification['data']['currency'] ?? ''));
+
+                if ($verifiedTxRef !== $txRef || $verifiedCurrency !== 'UGX') {
+                    return redirect()->route('organizer.create')->with('error', 'Tier payment verification mismatch.');
+                }
+
+                // Parse verified txRef: tier-{organizer_id}-{tier}-random
+                $parts = explode('-', $verifiedTxRef);
+                $prices = ['pro' => 50000.0, 'elite' => 150000.0];
+
+                if (count($parts) >= 3 && $parts[0] === 'tier' && isset($prices[$parts[2]])) {
                     $organizerId = $parts[1];
                     $tier = $parts[2];
-
                     $organizer = Organizer::find($organizerId);
-                    if ($organizer) {
+
+                    if (
+                        $organizer
+                        && (int) $organizer->user_id === (int) auth()->id()
+                        && $verifiedAmount >= $prices[$tier]
+                    ) {
+                        if (! \Illuminate\Support\Facades\Cache::add('flw_tier_tx:'.$transactionId, true, now()->addDays(90))) {
+                            return redirect()->route('user.dashboard.overview')->with('error', 'This tier transaction has already been applied.');
+                        }
+
                         $organizer->update(['tier' => $tier]);
-                        return redirect()->route('user.dashboard.overview')->with('success', "Upgraded to " . ucfirst($tier) . " successfully!");
+
+                        return redirect()->route('user.dashboard.overview')->with('success', 'Upgraded to '.ucfirst($tier).' successfully!');
                     }
                 }
             }

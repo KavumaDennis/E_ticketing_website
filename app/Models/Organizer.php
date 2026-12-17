@@ -1,8 +1,10 @@
 <?php
 
 namespace App\Models;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Organizer extends Model
 {
@@ -35,8 +37,16 @@ class Organizer extends Model
         'google_analytics_id',
         'facebook_pixel_id',
         'is_verified',
+        'upgraded_via',
+        'auto_upgraded_at',
         'ticket_custom_background',
         'ticket_custom_logo',
+    ];
+
+    protected $casts = [
+        'is_verified' => 'boolean',
+        'show_logo_in_ticket' => 'boolean',
+        'auto_upgraded_at' => 'datetime',
     ];
 
     const TIER_FREE = 'free';
@@ -107,21 +117,27 @@ class Organizer extends Model
 
     public function getTotalEarnings()
     {
-        return TicketPurchase::whereIn('event_id', $this->events->pluck('id'))
-            ->where('status', 'paid')
-            ->sum('base_total');
+        $query = TicketPurchase::whereIn('event_id', $this->events->pluck('id'))
+            ->where('status', 'paid');
+
+        $gross = (float) (clone $query)->sum('base_total');
+        $commissions = \Illuminate\Support\Facades\Schema::hasColumn('ticket_purchases', 'promoter_commission_amount')
+            ? (float) (clone $query)->whereIn('commission_status', ['pending', 'cleared'])->sum('promoter_commission_amount')
+            : 0.0;
+
+        return max(0.0, round($gross - $commissions, 2));
     }
 
     public function getPaidOutAmount()
     {
         return $this->payoutRequests()
-            ->whereIn('status', ['completed', 'processing'])
+            ->whereIn('status', ['pending', 'processing', 'completed'])
             ->sum('amount');
     }
 
     public function getAvailableBalance()
     {
-        return $this->getTotalEarnings() - $this->getPaidOutAmount();
+        return max(0, $this->getTotalEarnings() - $this->getPaidOutAmount());
     }
 
      protected static function booted()

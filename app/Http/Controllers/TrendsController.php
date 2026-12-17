@@ -124,8 +124,7 @@ class TrendsController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'body' => 'required|string',
+            'caption' => 'required|string|max:5000',
             'media.*' => 'nullable|file|mimes:jpg,jpeg,png,mp4,mov,avi,wmv,webm|max:51200',
             'media' => 'nullable|array|max:5',
             'event_id' => 'nullable|exists:events,id',
@@ -134,8 +133,7 @@ class TrendsController extends Controller
         // Create trend
         $trend = Trend::create([
             'user_id' => Auth::id(),
-            'title' => $validated['title'],
-            'body' => $validated['body'],
+            'caption' => $validated['caption'],
             'event_id' => $validated['event_id'] ?? null,
         ]);
 
@@ -227,8 +225,7 @@ class TrendsController extends Controller
         $this->authorize('update', $trend);
 
         $request->validate([
-            'title' => 'required|max:255',
-            'body' => 'nullable',
+            'caption' => 'required|string|max:5000',
             'media.*' => 'nullable|file|mimes:jpg,jpeg,png,mp4,mov,avi,wmv,webm|max:51200',
             'media' => 'nullable|array|max:5',
         ]);
@@ -254,8 +251,7 @@ class TrendsController extends Controller
         }
 
         $trend->update([
-            'title' => $request->title,
-            'body' => $request->body,
+            'caption' => $request->caption,
         ]);
 
         return redirect()->route('user.dashboard.trends')->with('success', 'Trend updated!');

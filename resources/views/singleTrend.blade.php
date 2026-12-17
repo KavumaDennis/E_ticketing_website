@@ -26,7 +26,7 @@
 
                 <div
                     class="bg-green-400/10 border border-green-400/5 p-3 py-2 flex-1 flex flex-col justify-between rounded-2xl w-fit">
-                    <h1 class="text-2xl font-medium text-orange-400/70 mb-4">{{ $trend->title }}</h1>
+                    <h1 class="text-2xl font-medium text-orange-400/70 mb-4">{{ $trend->caption }}</h1>
                     <div class="flex gap-5 items-center text-sm font-mono font-bold text-white/40">
                         <div class="flex items-center gap-3 ">
                             <i class="fa-solid fa-user text-orange-400/80"></i>
@@ -53,7 +53,7 @@
                                                 class="w-full h-full object-cover" autoplay muted loop
                                                 playsinline></video>
                                         @else
-                                            <img src="{{ asset('storage/' . $media->path) }}" alt="{{ $trend->title }}"
+                                            <img src="{{ asset('storage/' . $media->path) }}" alt="{{ $trend->caption }}"
                                                 class="w-full h-full object-cover">
                                         @endif
                                     </div>
@@ -65,7 +65,7 @@
                                         <video src="{{ $trend->first_media_url }}" class="w-full h-full object-cover"
                                             autoplay muted loop playsinline></video>
                                     @else
-                                        <img src="{{ $trend->first_media_url }}" alt="{{ $trend->title }}"
+                                        <img src="{{ $trend->first_media_url }}" alt="{{ $trend->caption }}"
                                             class="w-full h-full object-cover">
                                     @endif
                                 </div>
@@ -99,7 +99,7 @@
                 <div class="flex flex-col flex-1 min-h-0">
                     <div class="prose prose-invert max-w-none text-white/70 text-sm font-mono p-2">
                         <p id="trend-body-{{ $trend->id }}" class="overflow-hidden max-h-16">
-                            {{ $trend->body }}
+                            {{ $trend->caption }}
                         </p>
                         <button id="trend-more-btn-{{ $trend->id }}"
                             class="text-orange-400 text-sm font-bold mt-1 hover:underline">
@@ -148,7 +148,7 @@
                             </button>
                             <button type="button" class="share-btn"
                                 data-share-url="{{ route('trends.show', $trend->id) }}"
-                                data-share-title="{{ $trend->title }}"
+                                data-share-title="{{ $trend->caption }}"
                                 data-share-text="See this trend on Akavaako"
                                 title="Share trend">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
@@ -218,11 +218,11 @@
                                     class="w-20 h-16 rounded-md object-cover" autoplay muted loop playsinline></video>
                             @else
                                 <img src="{{ $randTrend->first_media_url }}"
-                                    class="w-20 h-16 rounded-md object-cover" alt="{{ $randTrend->title }}">
+                                    class="w-20 h-16 rounded-md object-cover" alt="{{ $randTrend->caption }}">
                             @endif
                             <div class="flex flex-col">
-                                <h2 class="text-white/80 font-medium text-sm">{{ $randTrend->title }}</h2>
-                                <p class="text-orange-400/60 text-xs">{{ Str::limit($randTrend->body, 45) }}</p>
+                                <h2 class="text-white/80 font-medium text-sm">{{ $randTrend->caption }}</h2>
+                                <p class="text-orange-400/60 text-xs">{{ Str::limit($randTrend->caption, 45) }}</p>
                             </div>
                         </a>
                     @endforeach

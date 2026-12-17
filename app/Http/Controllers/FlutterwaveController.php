@@ -4,26 +4,29 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\PromoCode;
+use App\Models\TicketGiftOrder;
 use App\Models\TicketPurchase;
-use App\Models\Ticket;
+use App\Models\WishlistPoolContribution;
+use App\Services\EngagementEcosystemService;
 use App\Services\EventCheckoutPricing;
 use App\Services\FlutterwaveService;
 use App\Services\FxService;
+use App\Services\PaymentFulfillmentService;
+use App\Services\WishlistService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use Endroid\QrCode\QrCode;
-use Endroid\QrCode\Writer\PngWriter;
-use Endroid\QrCode\Encoding\Encoding;
 
 class FlutterwaveController extends Controller
 {
     protected $flutterwave;
 
-    public function __construct(FlutterwaveService $flutterwave)
+    protected PaymentFulfillmentService $fulfillment;
+
+    public function __construct(FlutterwaveService $flutterwave, PaymentFulfillmentService $fulfillment)
     {
         $this->flutterwave = $flutterwave;
+        $this->fulfillment = $fulfillment;
     }
 
     public function initialize(Request $request, FxService $fx)
@@ -50,6 +53,39 @@ class FlutterwaveController extends Controller
                 'status' => 'error',
                 'message' => 'Please select at least one ticket.',
             ], 422);
+        }
+
+        if (! $event->isUpcoming()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Ticket sales are closed because this event has already ended.',
+            ], 422);
+        }
+
+        if ($event->isSoldOut()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'This event is sold out.',
+            ], 422);
+        }
+
+        foreach ($ticketSelections as $type => $qty) {
+            if (! $event->isTierConfigured($type)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => strtoupper($type).' tickets are not available for this event.',
+                ], 422);
+            }
+
+            $remaining = $event->remainingTicketsForTier($type);
+            if ($remaining !== null && $qty > $remaining) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $remaining === 0
+                        ? strtoupper($type).' tickets are sold out.'
+                        : "Only {$remaining} ".strtoupper($type).' ticket(s) remaining.',
+                ], 422);
+            }
         }
 
         $pricing = EventCheckoutPricing::computeForSelections($event, $ticketSelections, $request->input('promo_code'));
@@ -155,130 +191,149 @@ class FlutterwaveController extends Controller
 
     public function callback(Request $request)
     {
-        $status = $request->status;
-        $txRef = $request->tx_ref;
-        $transactionId = $request->transaction_id;
+        $status = strtolower((string) $request->query('status', ''));
+        $txRef = (string) $request->query('tx_ref', '');
+        $transactionId = (string) $request->query('transaction_id', '');
 
-        if ($status === 'successful' || $status === 'completed') {
-            $verification = $this->flutterwave->verifyTransaction($transactionId);
+        $purchase = $txRef !== '' ? TicketPurchase::where('external_id', $txRef)->first() : null;
 
-            if ($verification && isset($verification['status']) && $verification['status'] === 'success' && $verification['data']['status'] === 'successful') {
-                $purchase = TicketPurchase::where('external_id', $txRef)->first();
+        // Handle Wishlist Gift Orders (tx_ref = gift-...)
+        if (! $purchase && $txRef !== '' && str_starts_with($txRef, 'gift-')) {
+            $giftOrder = TicketGiftOrder::where('external_id', $txRef)->first();
+            if ($giftOrder) {
+                $wishlistService = app(WishlistService::class);
+                if (($status === 'successful' || $status === 'completed') && $transactionId !== '') {
+                    $result = $wishlistService->verifyAndCompleteGiftOrder($giftOrder, $transactionId);
+                    if ($result['status'] === 'paid') {
+                        $deepLink = 'akavaako://gift-complete?gift_order_id='.$giftOrder->id.'&status=paid&transaction_id='.urlencode($transactionId);
 
-                if ($purchase) {
-                    $verifiedAmount = round((float) ($verification['data']['amount'] ?? 0), 2);
-                    $expectedAmount = round((float) $purchase->total, 2);
-                    $verifiedCurrency = strtoupper((string) ($verification['data']['currency'] ?? ''));
-                    $expectedCurrency = strtoupper((string) $purchase->currency);
-                    $verifiedTxRef = (string) ($verification['data']['tx_ref'] ?? '');
-
-                    if ($verifiedTxRef !== $purchase->external_id || $verifiedAmount !== $expectedAmount || $verifiedCurrency !== $expectedCurrency) {
-                        Log::warning('Flutterwave verification mismatch', [
-                            'purchase_id' => $purchase->id,
-                            'expected_tx_ref' => $purchase->external_id,
-                            'verified_tx_ref' => $verifiedTxRef,
-                            'expected_amount' => $expectedAmount,
-                            'verified_amount' => $verifiedAmount,
-                            'expected_currency' => $expectedCurrency,
-                            'verified_currency' => $verifiedCurrency,
-                        ]);
-
-                        $purchase->update(['status' => 'failed']);
-                        return redirect()->route('payment.page', [
-                            'event' => $purchase->event_id,
-                            'ticket_type' => $purchase->ticket_type,
-                            'quantity' => $purchase->quantity,
-                        ])->with('error', 'Payment verification failed. Please contact support if you were charged.');
+                        return response(
+                            '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                            .'<title>Gift Sent — Akavaako</title></head>'
+                            .'<body style="background:#05140C;color:#F9FAFB;font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;text-align:center">'
+                            .'<div style="max-width:380px"><h1 style="color:#05df72">Surprise Gift Delivered!</h1>'
+                            .'<p style="color:#CBD5E1">Your payment succeeded and the gift tickets have been sent to your friend. You can close this window and return to Akavaako.</p>'
+                            .'<a href="'.e($deepLink).'" style="display:inline-block;margin-top:16px;padding:12px 20px;border-radius:999px;background:#FF8904;color:#05140C;font-weight:700;text-decoration:none">Return to Akavaako</a>'
+                            .'</div></body></html>',
+                            200,
+                            ['Content-Type' => 'text/html; charset=UTF-8']
+                        );
                     }
+                }
 
-                    if ($purchase->status !== 'paid') {
-                        $purchase->update([
-                            'status'  => 'paid',
-                            'flw_ref' => $transactionId,
-                            'paid_at' => now(),
-                        ]);
+                if ($giftOrder->status === 'pending') {
+                    $wishlistService->markGiftOrderFailed($giftOrder, 'Gift payment failed or cancelled');
+                }
 
-                        PromoCode::redeemForPaidPurchase($purchase);
-                        $this->generateTickets($purchase);
+                return response(
+                    '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                    .'<title>Gift Payment Cancelled — Akavaako</title></head>'
+                    .'<body style="background:#05140C;color:#F9FAFB;font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;text-align:center">'
+                    .'<div style="max-width:380px"><h1 style="color:#FF8904">Gift Payment Not Completed</h1>'
+                    .'<p style="color:#CBD5E1">Your gift payment was cancelled or could not be verified. You can close this window and try again in Akavaako.</p>'
+                    .'</div></body></html>',
+                    200,
+                    ['Content-Type' => 'text/html; charset=UTF-8']
+                );
+            }
+        }
+
+        // Handle Wishlist Pool Chip-In Contributions (tx_ref = CHIP-...)
+        if (! $purchase && $txRef !== '' && str_starts_with($txRef, 'CHIP-')) {
+            $contribution = WishlistPoolContribution::where('payment_reference', $txRef)->first();
+            if ($contribution) {
+                $ecosystem = app(EngagementEcosystemService::class);
+                if (($status === 'successful' || $status === 'completed') && $transactionId !== '') {
+                    $result = $ecosystem->verifyAndCompletePoolContribution($contribution, $transactionId);
+                    if ($result['status'] === 'completed') {
+                        $deepLink = 'akavaako://pool-complete?pool_id='.$contribution->pool_id.'&status=completed';
+
+                        return response(
+                            '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                            .'<title>Chip-In Confirmed — Akavaako</title></head>'
+                            .'<body style="background:#05140C;color:#F9FAFB;font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;text-align:center">'
+                            .'<div style="max-width:380px"><h1 style="color:#05df72">Chip-In Received!</h1>'
+                            .'<p style="color:#CBD5E1">Thank you for chipping in! Your contribution has been added to the wish list pool.</p>'
+                            .'<a href="'.e($deepLink).'" style="display:inline-block;margin-top:16px;padding:12px 20px;border-radius:999px;background:#FF8904;color:#05140C;font-weight:700;text-decoration:none">Return to Akavaako</a>'
+                            .'</div></body></html>',
+                            200,
+                            ['Content-Type' => 'text/html; charset=UTF-8']
+                        );
                     }
+                }
 
+                if ($contribution->status === WishlistPoolContribution::STATUS_PENDING) {
+                    $ecosystem->markPoolContributionFailed($contribution);
+                }
+
+                return response(
+                    '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                    .'<title>Chip-In Cancelled — Akavaako</title></head>'
+                    .'<body style="background:#05140C;color:#F9FAFB;font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;text-align:center">'
+                    .'<div style="max-width:380px"><h1 style="color:#FF8904">Chip-In Not Completed</h1>'
+                    .'<p style="color:#CBD5E1">Your contribution was cancelled or could not be verified. You can close this window and try again.</p>'
+                    .'</div></body></html>',
+                    200,
+                    ['Content-Type' => 'text/html; charset=UTF-8']
+                );
+            }
+        }
+
+        if (($status === 'successful' || $status === 'completed') && $purchase && $transactionId !== '') {
+            $result = $this->fulfillment->verifyAndComplete($purchase, $transactionId);
+
+            if ($result['status'] === 'paid') {
+                if (auth()->check() && (int) auth()->id() === (int) $purchase->user_id) {
                     return redirect()
                         ->route('ticket.view', $purchase->id)
                         ->with('success', 'Payment successful!')
                         ->with('prompt_join_group_event_id', $purchase->event_id);
                 }
+
+                // Mobile browser handoff (no Laravel web session cookie): return a
+                // clean confirmation page that also offers a return deep link to the app.
+                $deepLink = 'akavaako://payment-complete?purchase_id='.$purchase->id.'&status=paid&transaction_id='.urlencode($transactionId);
+
+                return response(
+                    '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                    .'<title>Payment Confirmed — Akavaako</title></head>'
+                    .'<body style="background:#05140C;color:#F9FAFB;font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;text-align:center">'
+                    .'<div style="max-width:380px"><h1 style="color:#05df72">Tickets Confirmed</h1>'
+                    .'<p style="color:#CBD5E1">Your payment succeeded and your tickets have been issued. You can close this window and return to Akavaako.</p>'
+                    .'<a href="'.e($deepLink).'" style="display:inline-block;margin-top:16px;padding:12px 20px;border-radius:999px;background:#FF8904;color:#05140C;font-weight:700;text-decoration:none">Return to Akavaako</a>'
+                    .'</div></body></html>',
+                    200,
+                    ['Content-Type' => 'text/html; charset=UTF-8']
+                );
+            }
+
+            if (auth()->check()) {
+                return redirect()->route('payment.page', [
+                    'event' => $purchase->event_id,
+                    'ticket_type' => $purchase->ticket_type,
+                    'quantity' => $purchase->quantity,
+                ])->with('error', 'Payment verification failed. Please contact support if you were charged.');
             }
         }
 
-        if ($txRef) {
-            TicketPurchase::where('external_id', $txRef)
-                ->where('status', 'pending')
-                ->update(['status' => 'failed']);
+        if ($purchase && $purchase->status === 'pending') {
+            $this->fulfillment->markFailed($purchase, 'Payment failed or cancelled');
         }
 
-        return redirect()->route('home')->with('error', 'Payment failed or was cancelled.');
-    }
-
-    protected function generateTickets($purchase)
-    {
-        $qrFolder = public_path('storage/qrcodes');
-        if (!file_exists($qrFolder)) {
-            mkdir($qrFolder, 0777, true);
+        if (auth()->check()) {
+            return redirect()->route('home')->with('error', 'Payment failed or was cancelled.');
         }
 
-        $breakdown = $purchase->ticket_breakdown ?: [
-            $purchase->ticket_type => ['quantity' => $purchase->quantity],
-        ];
-
-        foreach ($breakdown as $type => $line) {
-            $quantity = is_array($line) ? (int) ($line['quantity'] ?? 0) : (int) $line;
-            for ($i = 0; $i < $quantity; $i++) {
-                $ticketCode = strtoupper(Str::random(12));
-                $ticket = Ticket::create([
-                    'ticket_purchase_id' => $purchase->id,
-                    'event_id'           => $purchase->event_id,
-                    'ticket_code'        => $ticketCode,
-                    'ticket_type'        => $type,
-                    'quantity'           => 1,
-                ]);
-
-                $qrPath = "{$qrFolder}/{$ticketCode}.png";
-                $qrCode = QrCode::create($ticketCode)
-                    ->setSize(300)
-                    ->setMargin(10)
-                    ->setEncoding(new Encoding('UTF-8'));
-
-                (new PngWriter())
-                    ->write($qrCode)
-                    ->saveToFile($qrPath);
-
-                $ticket->update(['qr_code_path' => "storage/qrcodes/{$ticketCode}.png"]);
-            }
-        }
-
-        // Notify User
-        \App\Models\Notification::create([
-            'user_id' => $purchase->user_id,
-            'title' => 'Tickets Confirmed!',
-            'message' => "Your payment for {$purchase->event->event_name} was successful. Your tickets are ready!",
-            'type' => 'success',
-            'related_id' => $purchase->id,
-            'related_type' => TicketPurchase::class,
-            'action_url' => route('ticket.view', $purchase),
-        ]);
-
-        // Notify Organizer
-        \App\Models\Notification::create([
-            'user_id' => $purchase->event->organizer->user_id,
-            'title' => 'Ticket Sale!',
-            'message' => "Someone just purchased {$purchase->quantity} ticket(s) for your event: {$purchase->event->event_name}.",
-            'type' => 'success',
-            'related_id' => $purchase->event_id,
-            'related_type' => Event::class,
-            'action_url' => route('event.show', $purchase->event_id),
-        ]);
-
-        \App\Jobs\SendTicketNotifications::dispatchSync($purchase);
+        return response(
+            '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            .'<title>Payment Cancelled — Akavaako</title></head>'
+            .'<body style="background:#05140C;color:#F9FAFB;font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;text-align:center">'
+            .'<div style="max-width:380px"><h1 style="color:#FF8904">Payment Not Completed</h1>'
+            .'<p style="color:#CBD5E1">Your payment was cancelled or could not be verified. You can close this window and try again in Akavaako.</p>'
+            .'</div></body></html>',
+            200,
+            ['Content-Type' => 'text/html; charset=UTF-8']
+        );
     }
 
     private function ticketSelectionsFromRequest(Request $request): array

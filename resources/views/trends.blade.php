@@ -87,12 +87,12 @@
                                     playsinline></video>
                             @else
                                 <img src="{{ $trend->first_media_url }}" class="w-full h-full rounded-xl object-cover"
-                                    alt="{{ $trend->title }}" />
+                                    alt="{{ $trend->caption }}" />
                             @endif
                         </div>
                         <div class="flex flex-col justify-between h-full">
                             <p class="text-white/70 md:text-xs lg:text-sm font-light font-mono p-1 md:mb-3 lg:mb-5">
-                                {{ Str::limit($trend->body, 200) }}</p>
+                                {{ Str::limit($trend->caption, 200) }}</p>
                             <div class="flex justify-between items-center p-0.5">
                                 <div
                                     class="p-0.5 rounded-3xl text-black/90 bg-orange-400 border border-green-400/15 w-fit">
@@ -323,7 +323,7 @@
                                             @else
                                                 <img src="{{ $trend->first_media_url }}"
                                                     class="w-full h-full object-cover"
-                                                    alt="{{ $trend->title }}" />
+                                                    alt="{{ $trend->caption }}" />
                                             @endif
                                             <div
                                                 class="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent">
@@ -342,7 +342,7 @@
                                                     class="text-xs text-orange-400 font-bold truncate">{{ $trend->user->first_name }}</span>
                                             </div>
                                             <h3 class="text-white/90 font-bold line-clamp-2 leading-tight mb-2">
-                                                {{ $trend->title }}</h3>
+                                                {{ $trend->caption }}</h3>
                                             <a href="{{ route('trends.show', $trend->id) }}"
                                                 class="inline-block w-fit pointer-events-auto text-[10px] font-mono font-bold uppercase py-1.5 px-3 bg-orange-400 text-black rounded-lg hover:bg-white transition-colors">
                                                 Exclusive Insight
@@ -403,7 +403,7 @@
                                             @else
                                                 <img src="{{ $trend->first_media_url }}"
                                                     class="w-full h-full object-cover"
-                                                    alt="{{ $trend->title }}" />
+                                                    alt="{{ $trend->caption }}" />
                                             @endif
                                             <div
                                                 class="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent">
@@ -416,7 +416,7 @@
                                                     class="text-xs text-orange-400 font-bold truncate">{{ $trend->user->first_name }}</span>
                                             </div>
                                             <h3 class="text-white font-bold text-lg leading-tight mb-2 line-clamp-2">
-                                                {{ $trend->title }}</h3>
+                                                {{ $trend->caption }}</h3>
                                             <a href="{{ route('trends.show', $trend->id) }}"
                                                 class="inline-block w-fit pointer-events-auto text-[10px] font-mono font-bold uppercase py-1.5 px-3 bg-orange-400 text-black rounded-lg hover:bg-white transition-colors">
                                                 View Details
@@ -473,12 +473,7 @@
             </div>
         @endif
 
-        @error('title')
-            <div class="bg-red-500/20 border border-red-400/40 text-red-300 rounded-3xl p-3 mb-4">{{ $message }}
-            </div>
-        @enderror
-
-        @error('body')
+        @error('caption')
             <div class="bg-red-500/20 border border-red-400/40 text-red-300 rounded-3xl p-3 mb-4">{{ $message }}
             </div>
         @enderror
@@ -494,7 +489,7 @@
                         @else
                             <img src="{{ $trend->first_media_url }}"
                                 class='h-full w-full rounded-2xl object-cover opacity-80'
-                                alt="{{ $trend->title }}" />
+                                alt="{{ $trend->caption }}" />
                         @endif
                     </div>
 
@@ -535,9 +530,9 @@
                     </div>
 
                     <div class="p-4 h-[150px] bg-green-400/10 border border-green-400/5 rounded-2xl">
-                        <h2 class="text-md font-semibold text-orange-400/70 mb-2">{{ $trend->title }}</h2>
+                        <h2 class="text-md font-semibold text-orange-400/70 mb-2">{{ $trend->caption }}</h2>
                         <p class="text-sm font-light font-mono text-white/70 line-clamp-3">
-                            {{ Str::limit($trend->body, 200) }}
+                            {{ Str::limit($trend->caption, 200) }}
                         </p>
                     </div>
                 </div>

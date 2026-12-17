@@ -5,24 +5,20 @@
 @section('content')
 
 
-    <div class="bg-green-400/10 border border-zinc-800  overflow-hidden">
+    <div class="admin-card overflow-hidden">
         
-        <div class="p-3 border-b border-zinc-800 flex justify-between items-center">
+        <div class="px-6 py-4 border-b border-emerald-400/10 flex flex-wrap justify-between items-center gap-4">
             <div>
-                <h2 class="text-xl font-bold text-white uppercase tracking-tighter">Transaction History</h2>
-                <p class="text-zinc-500 text-xs font-mono mt-1">Monitor and manage user feedback for events</p>
+                <h2 class="text-base font-semibold text-white">Transaction History</h2>
+                <p class="text-zinc-500 text-xs mt-0.5">All ticket orders and platform commissions</p>
             </div>
-            <div class="flex items-center gap-5">
-                <h3 class="font-bold text-white">Transaction History</h3>
-                <div
-                class="bg-orange-400/10 px-4 py-1.5 rounded-lg border border-orange-400/20 text-orange-400 text-[10px] font-bold uppercase tracking-widest">
-                Total UGX {{ number_format((float) $totalRevenue, 2) }}
-            </div>
-            <div
-                class="bg-green-400/10 px-4 py-1.5 rounded-lg border border-green-400/25 text-green-400 text-[10px] font-bold uppercase tracking-widest">
-                Platform commission (paid, base) {{ config('app.currency', 'UGX') }}
-                {{ number_format((float) ($totalCommission ?? 0), 2) }}
-            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div class="bg-orange-500/10 px-3.5 py-1.5 rounded-lg border border-orange-500/20 text-orange-400 text-xs font-semibold tabular-nums">
+                    Total: UGX {{ number_format((float) $totalRevenue, 2) }}
+                </div>
+                <div class="bg-emerald-500/10 px-3.5 py-1.5 rounded-lg border border-emerald-500/20 text-emerald-400 text-xs font-semibold tabular-nums">
+                    Commission: {{ config('app.currency', 'UGX') }} {{ number_format((float) ($totalCommission ?? 0), 2) }}
+                </div>
             </div>
         </div>
 

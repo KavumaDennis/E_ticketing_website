@@ -45,7 +45,7 @@
                                     <option value="cleared">Cleared</option>
                                 </select>
                                 <input type="text" name="admin_notes" placeholder="Notes" class="p-2 w-full rounded-lg bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70 focus:outline-orange-500">
-                                <button class="px-3 py-2.5 rounded-lg bg-orange-400 text-black text-[10px] font-bold uppercase tracking-wider hover:bg-orange-300 transition-all text-center">Update</button>
+                                <button class="px-3 py-2.5 rounded bg-orange-400 text-black text-[10px] font-bold uppercase tracking-wider hover:bg-orange-300 transition-all text-center">Update</button>
                             </form>
                         </td>
                     </tr>

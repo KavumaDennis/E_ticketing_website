@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class Event extends Model
@@ -14,8 +15,14 @@ class Event extends Model
         'event_name',
         'category',
         'organizer_id', // foreign key
+        'created_by_user_id',
         'location',
         'venue',
+        'latitude',
+        'longitude',
+        'city',
+        'country',
+        'geohash',
         'event_date',
         'start_time',
         'end_time',
@@ -42,6 +49,8 @@ class Event extends Model
         'regular_quantity' => 'integer',
         'vip_quantity' => 'integer',
         'vvip_quantity' => 'integer',
+        'latitude' => 'float',
+        'longitude' => 'float',
     ];
 
     // app/Models/Event.php
@@ -50,6 +59,11 @@ class Event extends Model
     {
         // Link events.organizer_id → organizers.id
         return $this->belongsTo(Organizer::class, 'organizer_id', 'id');
+    }
+
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id', 'id');
     }
 
 
@@ -70,6 +84,24 @@ class Event extends Model
     public function rootComments()
     {
         return $this->hasMany(EventComment::class)->whereNull('parent_id')->latest();
+    }
+
+    /**
+     * Shares relationship — one row per user who shared this event.
+     */
+    public function shares()
+    {
+        return $this->belongsToMany(User::class, 'event_shares', 'event_id', 'user_id');
+    }
+
+    public function isSharedBy($user = null)
+    {
+        $user = $user ?? Auth::user();
+        if (! $user) {
+            return false;
+        }
+
+        return $this->shares()->where('users.id', $user->id)->exists();
     }
 
     /**
@@ -108,6 +140,63 @@ class Event extends Model
         return $this->hasMany(EventMedia::class)->orderBy('order');
     }
 
+    public function community()
+    {
+        return $this->hasOne(EventCommunity::class);
+    }
+
+    public function pulseSetting()
+    {
+        return $this->hasOne(EventPulseSetting::class);
+    }
+
+    public function pulseMoments()
+    {
+        return $this->hasMany(PulseMoment::class);
+    }
+
+    public function pulseStreams()
+    {
+        return $this->hasMany(PulseStream::class);
+    }
+
+    public function activePulseStreams()
+    {
+        return $this->hasMany(PulseStream::class)
+            ->where('status', PulseStream::STATUS_ACTIVE)
+            ->where('moderation_status', '!=', PulseStream::MODERATION_TERMINATED);
+    }
+
+    public function recommendations()
+    {
+        return $this->hasMany(EventRecommendation::class);
+    }
+
+    public function marketingCampaign()
+    {
+        return $this->hasOne(EventMarketingCampaign::class);
+    }
+
+    public function creatorAttributions()
+    {
+        return $this->hasMany(CreatorAttribution::class);
+    }
+
+    public function hypeChallenges()
+    {
+        return $this->hasMany(EventHypeChallenge::class);
+    }
+
+    public function mediaKitAssets()
+    {
+        return $this->hasMany(EventMediaKitAsset::class);
+    }
+
+    public function squadDrops()
+    {
+        return $this->hasMany(EventSquadDrop::class);
+    }
+
     public function getFirstMediaUrlAttribute()
     {
         $first = $this->media->first();
@@ -115,6 +204,20 @@ class Event extends Model
             return asset('storage/' . $first->path);
         }
         return $this->event_image ? asset('storage/' . $this->event_image) : asset('default.png');
+    }
+
+    /**
+     * Enough detail for a notification or a shared event card to render without a second request.
+     */
+    public function activityPreview(): array
+    {
+        return [
+            'event_id' => (int) $this->id,
+            'event_name' => $this->event_name,
+            'event_date' => optional($this->event_date)->toDateString(),
+            'location' => $this->location,
+            'image' => $this->first_media_url,
+        ];
     }
 
     public function getIsVideoAttribute()
@@ -125,11 +228,6 @@ class Event extends Model
         }
         return false;
     }
-
-    public function ticketTypes()
-{
-    return $this->hasMany(TicketType::class);
-}
 
     public function tickets()
     {
@@ -150,7 +248,7 @@ class Event extends Model
 
     public function isHot()
     {
-        $threshold = config('monetization.hot_threshold', 50);
+        $threshold = config('monetization.boosting.hot_threshold', 50);
         return $this->likesCount() >= $threshold || $this->trendingScore() >= $threshold;
     }
 
@@ -220,6 +318,90 @@ class Event extends Model
         return ! $this->end_time || $this->end_time >= now()->format('H:i:s');
     }
 
+    /**
+     * When the doors open. event_date is a date and start_time a bare time, so
+     * this is also the instant a community flips from Upcoming to Live.
+     */
+    public function startsAt(): ?Carbon
+    {
+        if (! $this->event_date) {
+            return null;
+        }
+
+        $day = $this->event_date->toDateString();
+        $start = $this->eventTime($this->start_time);
+
+        return $start !== null
+            ? Carbon::parse($day.' '.$start)
+            : Carbon::parse($day.' 00:00:00');
+    }
+
+    /**
+     * Event Matching closes when the event does. end_time is nullable and the time
+     * columns are plain strings, so fall back to start + 6h, then to the end of the day.
+     */
+    public function matchingEndsAt(): ?Carbon
+    {
+        if (! $this->event_date) {
+            return null;
+        }
+
+        $day = $this->event_date->toDateString();
+        $start = $this->eventTime($this->start_time);
+        $end = $this->eventTime($this->end_time);
+
+        if ($end !== null) {
+            $at = Carbon::parse($day.' '.$end);
+
+            // An end before the start means the event runs past midnight.
+            if ($start !== null && $end < $start) {
+                $at->addDay();
+            }
+
+            return $at;
+        }
+
+        if ($start !== null) {
+            return Carbon::parse($day.' '.$start)->addHours(6);
+        }
+
+        return Carbon::parse($day.' 23:59:59');
+    }
+
+    public function matchingIsActive(): bool
+    {
+        $ends = $this->matchingEndsAt();
+
+        return $ends !== null && now()->lessThanOrEqualTo($ends);
+    }
+
+    /** Doors open a day early and staff may still scan late arrivals for half a day. */
+    public function checkInWindowOpen(): bool
+    {
+        $ends = $this->matchingEndsAt();
+
+        if ($ends === null) {
+            return false;
+        }
+
+        $opens = Carbon::parse($this->event_date->toDateString().' 00:00:00')->subDay();
+
+        return now()->greaterThanOrEqualTo($opens) && now()->lessThanOrEqualTo($ends->copy()->addHours(12));
+    }
+
+    private function eventTime(?string $value): ?string
+    {
+        if ($value === null || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value)->format('H:i:s');
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     public function scopeOrganizedBy($query, $user)
     {
         return $query->whereHas('organizer', function ($q) use ($user) {
@@ -229,17 +411,155 @@ class Event extends Model
 
     public function isSoldOut()
     {
-        $sold = $this->ticketPurchases()->where('status', 'paid')->sum('quantity');
+        $sold = $this->soldTicketCount();
         $total = ($this->regular_quantity ?? 0) + ($this->vip_quantity ?? 0) + ($this->vvip_quantity ?? 0);
-        
-        if ($total === 0) return false;
+
+        if ($total === 0) {
+            return false;
+        }
 
         return $sold >= $total;
+    }
+
+    /**
+     * Count paid tickets sold across all tiers (excluding transfer-reassigned duplicates).
+     */
+    public function soldTicketCount(?string $tier = null): int
+    {
+        $query = $this->ticketPurchases()
+            ->where('status', 'paid')
+            ->where('quantity', '>', 0);
+
+        if ($tier !== null) {
+            $tier = strtolower($tier);
+            $purchases = $query->get(['ticket_type', 'quantity', 'ticket_breakdown']);
+            $sum = 0;
+
+            foreach ($purchases as $purchase) {
+                $breakdown = is_array($purchase->ticket_breakdown) ? $purchase->ticket_breakdown : null;
+                if ($breakdown && array_key_exists($tier, $breakdown)) {
+                    $line = $breakdown[$tier];
+                    $sum += is_array($line) ? (int) ($line['quantity'] ?? 0) : (int) $line;
+                } elseif (! $breakdown && strtolower((string) $purchase->ticket_type) === $tier) {
+                    $sum += (int) $purchase->quantity;
+                }
+            }
+
+            return $sum;
+        }
+
+        return (int) $query->sum('quantity');
+    }
+
+    /**
+     * Whether a ticket tier is configured and offered on this event.
+     * Regular is always offered unless explicitly capped at 0 with no price;
+     * VIP / VVIP require either a positive price or positive configured capacity.
+     */
+    public function isTierConfigured(string $tier): bool
+    {
+        $tier = strtolower($tier);
+        if (! in_array($tier, ['regular', 'vip', 'vvip'], true)) {
+            return false;
+        }
+
+        $price = $this->{$tier.'_price'};
+        $capacity = $this->{$tier.'_quantity'};
+
+        if ($tier === 'regular') {
+            if ($capacity !== null && (int) $capacity <= 0) {
+                return false;
+            }
+            // If regular was explicitly left unconfigured (null price & null quantity)
+            // while VIP or VVIP IS configured, do not expose unlimited free Regular tickets.
+            if ($price === null && $capacity === null) {
+                $otherConfigured = ($this->vip_price !== null && (float) $this->vip_price > 0)
+                    || ($this->vip_quantity !== null && (int) $this->vip_quantity > 0)
+                    || ($this->vvip_price !== null && (float) $this->vvip_price > 0)
+                    || ($this->vvip_quantity !== null && (int) $this->vvip_quantity > 0);
+                if ($otherConfigured) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        $hasPrice = $price !== null && (float) $price > 0;
+        $hasCapacity = $capacity !== null && (int) $capacity > 0;
+
+        if (! $hasPrice && ! $hasCapacity) {
+            return false;
+        }
+
+        if ($capacity !== null && (int) $capacity <= 0) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Count tickets currently held by recent pending checkouts (default 15 min)
+     * so concurrent buyers cannot oversell limited tiers.
+     */
+    public function pendingHeldTicketCount(string $tier, int $holdMinutes = 15): int
+    {
+        $tier = strtolower($tier);
+        $cutoff = now()->subMinutes($holdMinutes);
+
+        $rows = TicketPurchase::where('event_id', $this->id)
+            ->where('status', 'pending')
+            ->where('created_at', '>=', $cutoff)
+            ->get(['ticket_type', 'quantity', 'ticket_breakdown']);
+
+        $sum = 0;
+        foreach ($rows as $row) {
+            $breakdown = $row->ticket_breakdown;
+            if (is_array($breakdown) && ! empty($breakdown)) {
+                foreach ($breakdown as $k => $line) {
+                    if (strtolower((string) $k) === $tier) {
+                        $sum += is_array($line) ? (int) ($line['quantity'] ?? 0) : (int) $line;
+                    }
+                }
+            } elseif (strtolower((string) $row->ticket_type) === $tier) {
+                $sum += (int) $row->quantity;
+            }
+        }
+
+        return $sum;
+    }
+
+    /**
+     * Remaining tickets for a tier, or null if the tier has unlimited capacity.
+     */
+    public function remainingTicketsForTier(string $tier, bool $includePendingHolds = false): ?int
+    {
+        $tier = strtolower($tier);
+        $capacity = $this->{$tier.'_quantity'};
+
+        if ($capacity === null || (int) $capacity <= 0) {
+            return $this->isTierConfigured($tier) ? null : 0;
+        }
+
+        $used = $this->soldTicketCount($tier)
+            + ($includePendingHolds ? $this->pendingHeldTicketCount($tier) : 0);
+
+        return max(0, (int) $capacity - $used);
     }
 
     public function waitlist()
     {
         return $this->hasMany(Waitlist::class);
+    }
+
+    public function isWaitlistedBy(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $this->waitlist()->where('user_id', $user->id)->exists();
     }
 
     public function views()

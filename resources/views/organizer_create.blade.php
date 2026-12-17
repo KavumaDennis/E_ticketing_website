@@ -236,7 +236,7 @@
                         @else
                             <img src="{{ $trend->first_media_url }}"
                                 class='h-full w-full rounded-2xl object-cover opacity-80'
-                                alt="{{ $trend->title }}" />
+                                alt="{{ $trend->caption }}" />
                         @endif
                     </div>
 
@@ -277,9 +277,9 @@
                     </div>
 
                     <div class="p-4 h-[150px] bg-green-400/10 border border-green-400/5 rounded-2xl">
-                        <h2 class="text-md font-semibold text-orange-400/70 mb-2">{{ $trend->title }}</h2>
+                        <h2 class="text-md font-semibold text-orange-400/70 mb-2">{{ $trend->caption }}</h2>
                         <p class="text-sm font-light font-mono text-white/70 line-clamp-3">
-                            {{ Str::limit($trend->body, 200) }}
+                            {{ Str::limit($trend->caption, 200) }}
                         </p>
                     </div>
                 </div>

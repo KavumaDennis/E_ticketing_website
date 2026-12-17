@@ -13,8 +13,7 @@ class Trend extends Model
     protected $fillable = [
         'user_id',
         'event_id',
-        'title',
-        'body',
+        'caption',
         'image',
         'is_sponsored',
         'boost_level',
@@ -66,9 +65,67 @@ class Trend extends Model
         return $this->belongsTo(Event::class);
     }
 
+    public function shares()
+    {
+        return $this->hasMany(TrendShare::class);
+    }
+
+    public function sharesCount()
+    {
+        return $this->shares()->count();
+    }
+
+    public function isSharedBy($user)
+    {
+        $userId = $user instanceof \App\Models\User ? $user->id : $user;
+        return $this->shares()->where('user_id', $userId)->exists();
+    }
+
+    public function saves()
+    {
+        return $this->hasMany(TrendSave::class);
+    }
+
+    public function savesCount()
+    {
+        return $this->saves()->count();
+    }
+
+    public function isSavedBy($user)
+    {
+        $userId = $user instanceof \App\Models\User ? $user->id : $user;
+        return $this->saves()->where('user_id', $userId)->exists();
+    }
+
     public function media()
     {
         return $this->hasMany(TrendMedia::class)->orderBy('order');
+    }
+
+    public function hashtags()
+    {
+        return $this->belongsToMany(Hashtag::class, 'hashtag_trend');
+    }
+
+    /**
+     * Extract hashtags from caption + interest_tags and sync usages_count.
+     */
+    public function syncHashtags(): void
+    {
+        $tags = Hashtag::extractFromTrend($this);
+
+        $ids = [];
+        foreach ($tags as $tag) {
+            $ids[] = Hashtag::firstOrCreate(['tag' => $tag])->id;
+        }
+
+        $previous = $this->hashtags()->get();
+        $this->hashtags()->sync($ids);
+
+        $affected = $previous->merge($this->hashtags()->get())->unique('id');
+        foreach ($affected as $hashtag) {
+            $hashtag->refreshUsagesCount();
+        }
     }
 
     /**
@@ -80,6 +137,19 @@ class Trend extends Model
             return asset('storage/' . $this->media->first()->path);
         }
         return $this->image ? asset('storage/' . $this->image) : asset('default.png');
+    }
+
+    /**
+     * Enough detail for a notification row to show the trend without a second request.
+     */
+    public function activityPreview(): array
+    {
+        return [
+            'trend_id' => (int) $this->id,
+            'caption' => $this->caption,
+            'image' => $this->first_media_url,
+            'event_id' => $this->event_id ? (int) $this->event_id : null,
+        ];
     }
 
     /**

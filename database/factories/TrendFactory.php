@@ -13,18 +13,13 @@ class TrendFactory extends Factory
 
     public function definition()
     {
-        // Pick a random user
-        $userId = User::inRandomOrder()->first()->id;
-
         // Pick a random event or null if no events exist
         $event = Event::inRandomOrder()->first();
-        $eventId = $event ? $event->id : null;
 
         return [
-            'user_id' => $userId,
-            'event_id' => $eventId,
-            'title' => $this->faker->sentence(6),
-            'body' => $this->faker->paragraph(3),
+            'user_id' => User::factory(),
+            'event_id' => $event ? $event->id : null,
+            'caption' => $this->faker->sentence(6)."\n\n".$this->faker->paragraph(3),
             'image' => null, // optionally add fake images
         ];
     }

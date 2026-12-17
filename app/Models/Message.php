@@ -3,10 +3,23 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Message extends Model
 {
-    protected $fillable = ['conversation_id', 'sender_id', 'body', 'type', 'event_id', 'reply_to_id'];
+    use SoftDeletes;
+
+    protected $fillable = ['conversation_id', 'sender_id', 'body', 'type', 'event_id', 'pulse_stream_id', 'pulse_moment_id', 'reply_to_id'];
+
+    public function pulseStream()
+    {
+        return $this->belongsTo(PulseStream::class, 'pulse_stream_id');
+    }
+
+    public function pulseMoment()
+    {
+        return $this->belongsTo(PulseMoment::class, 'pulse_moment_id');
+    }
 
     public function conversation()
     {

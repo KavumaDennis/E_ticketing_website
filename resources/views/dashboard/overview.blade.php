@@ -248,7 +248,7 @@
                         @if($trend->is_video)
                         <video src="{{ $trend->first_media_url }}" class="w-full h-full object-cover opacity-60" autoplay muted loop playsinline></video>
                         @else
-                        <img src="{{ $trend->first_media_url }}" class="w-full h-full object-cover opacity-60" alt="{{ $trend->title }}">
+                        <img src="{{ $trend->first_media_url }}" class="w-full h-full object-cover opacity-60" alt="{{ $trend->caption }}">
                         @endif
 
                         {{-- Overlay Gradient --}}
@@ -260,7 +260,7 @@
                                 <x-user-avatar :user="$trend->user" size="size-6 rounded-full border border-orange-400/30" />
                                 <span class="text-xs text-orange-400 font-bold truncate">{{ $trend->user->first_name }}</span>
                             </div>
-                            <h3 class="text-white font-bold text-lg leading-tight mb-2 line-clamp-2">{{ $trend->title }}</h3>
+                            <h3 class="text-white font-bold text-lg leading-tight mb-2 line-clamp-2">{{ $trend->caption }}</h3>
                             <a href="{{ route('trends.show', $trend->id) }}" class="px-3 py-1.5 w-fit bg-orange-400 text-black text-center rounded-lg flex items-center justify-center gap-2 hover:text-white duration-150 transition-colors text-[10px] font-bold uppercase">
                                 Watch Trend
                             </a>

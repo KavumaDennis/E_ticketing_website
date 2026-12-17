@@ -262,11 +262,11 @@
                     <div class="row-span-1 flex justify-between gap-5 py-3 pb-0">
                         @forelse($event->trends as $trend)
                             <div class="flex flex-col justify-between gap-1 border border-green-400/5 bg-green-400/10 p-3 rounded-3xl w-1/3">
-                                <h1 class='text-white/50 font-medium'>{{ $trend->title }}</h1>
+                                <h1 class='text-white/50 font-medium'>{{ $trend->caption }}</h1>
                                 <p class='text-orange-400/60 font-mono font-light text-sm'>
                                     {{ $trend->user->first_name ?? 'Unknown' }} {{ $trend->user->last_name ?? '' }}
                                 </p>
-                                <p class='text-white/60 text-sm line-clamp-3'>{{ Str::limit($trend->body, 100) }}</p>
+                                <p class='text-white/60 text-sm line-clamp-3'>{{ Str::limit($trend->caption, 100) }}</p>
                                 <a href="{{ route('trends.show', $trend->id) }}"
                                     class="bg-green-400/10 border border-orange-400/50 text-xs rounded-2xl p-0.5 px-1 text-orange-400/80 font-mono w-fit mt-1">View Trend</a>
                             </div>

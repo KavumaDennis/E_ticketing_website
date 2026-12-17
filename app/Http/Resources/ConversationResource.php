@@ -21,6 +21,10 @@ class ConversationResource
             'id' => $conversation->id,
             'is_group' => (bool) $conversation->is_group,
             'name' => $conversation->name,
+            'is_community' => $conversation->isCommunity(),
+            'community_id' => $conversation->relationLoaded('community')
+                ? optional($conversation->community)->id
+                : null,
             'event' => $conversation->event_id ? EventResource::summaryOnly($conversation->event) : null,
             'participants' => UserResource::many($otherUsers),
             'last_message' => $conversation->relationLoaded('lastMessage')

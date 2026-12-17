@@ -34,8 +34,7 @@ class TrendSeeder extends Seeder
             Trend::create([
                 'user_id' => $users->random()->id,
                 'event_id' => $events->isNotEmpty() ? $events->random()->id : null, // assign event
-                'title' => 'Trend #' . $i . ' — ' . Str::title(fake()->words(3, true)),
-                'body' => fake()->paragraphs(3, true),
+                'caption' => 'Trend #' . $i . ' — ' . Str::title(fake()->words(3, true)) . "\n\n" . fake()->paragraphs(3, true),
                 'image' => null, // optionally assign fake image
             ]);
         }

@@ -95,5 +95,8 @@ class DatabaseSeeder extends Seeder
         $this->call(LikesTableSeeder::class);
         $this->call(OrganizerFollowerSeeder::class);
         $this->call(UserFollowSeeder::class);
+
+        // 7. 🏆 Reward catalogue (idempotent; tuned values are left alone)
+        $this->call(RewardCatalogueSeeder::class);
     }
 }

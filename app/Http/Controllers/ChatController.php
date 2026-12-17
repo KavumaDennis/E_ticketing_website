@@ -24,6 +24,7 @@ class ChatController extends Controller
         $conversations = Conversation::whereHas('participants', function ($query) use ($user) {
             $query->where('user_id', $user->id)->whereNull('deleted_at');
         })
+            ->permanent()
             ->with([
                 'event',
                 'participants' => fn($query) => $query->whereNull('deleted_at'),
@@ -161,6 +162,7 @@ class ChatController extends Controller
 
         $conversation = DB::transaction(function () use ($user, $recipient) {
             $existing = Conversation::query()
+                ->permanent()
                 ->where('is_group', false)
                 ->whereHas('participants', fn($q) => $q->where('user_id', $user->id))
                 ->whereHas('participants', fn($q) => $q->where('user_id', $recipient->id))
@@ -228,9 +230,9 @@ class ChatController extends Controller
             $totalCount = $activeExps->count();
             $unseenCount = 0;
             if ($totalCount > 0 && $user) {
-                $seenIds = \App\Models\ExperienceView::where('user_id', $user->id)
-                    ->whereIn('experience_id', $activeExps->pluck('id'))
-                    ->pluck('experience_id')
+                $seenIds = \App\Models\PostcardView::where('user_id', $user->id)
+                    ->whereIn('postcard_id', $activeExps->pluck('id'))
+                    ->pluck('postcard_id')
                     ->toArray();
                 $unseenCount = $activeExps->whereNotIn('id', $seenIds)->count();
             }
@@ -435,7 +437,11 @@ class ChatController extends Controller
             $message->load('reactions');
         }
 
-        broadcast(new \App\Events\MessageSent($message))->toOthers();
+        try {
+            broadcast(new \App\Events\MessageSent($message))->toOthers();
+        } catch (\Throwable $e) {
+            // Realtime broadcast is best-effort; never fail a persisted message.
+        }
 
         return response()->json([
             'success' => true,
@@ -567,7 +573,11 @@ class ChatController extends Controller
         ]);
 
         $message->load(['sender', 'attachments', 'event', 'replyTo.sender', 'reads.user:id,first_name,last_name,username', 'conversation.participants']);
-        broadcast(new \App\Events\MessageSent($message))->toOthers();
+        try {
+            broadcast(new \App\Events\MessageSent($message))->toOthers();
+        } catch (\Throwable $e) {
+            // Realtime broadcast is best-effort; never fail a persisted message.
+        }
 
         return response()->json(['success' => true, 'message' => $this->formatMessage($message, $user)]);
     }
@@ -708,9 +718,18 @@ class ChatController extends Controller
             abort(404);
         }
 
-        return Storage::disk('local')->response($attachment->path, null, [
+        $absolute = realpath(Storage::disk('local')->path($attachment->path));
+        $root = realpath(Storage::disk('local')->path(''));
+        if (! $root || ! $absolute || ! is_file($absolute) || ! str_starts_with($absolute, $root.DIRECTORY_SEPARATOR)) {
+            abort(404);
+        }
+
+        $name = $attachment->name ?: basename($attachment->path);
+        return response()->file($absolute, [
             'Content-Type' => $attachment->type ?: 'application/octet-stream',
-            'Content-Disposition' => 'inline',
+            'Content-Disposition' => 'inline; filename="'.addslashes($name).'"',
+            'Accept-Ranges' => 'bytes',
+            'Cache-Control' => 'private, max-age=300',
         ]);
     }
 
@@ -821,6 +840,7 @@ class ChatController extends Controller
         $conversation = Conversation::firstOrCreate([
             'is_group' => true,
             'event_id' => $event->id,
+            'match_id' => null,
         ], [
             'name' => $event->event_name . ' Group',
         ]);
@@ -857,9 +877,9 @@ class ChatController extends Controller
         $totalCount = $activeExps->count();
         $unseenCount = 0;
         if ($totalCount > 0) {
-            $seenIds = \App\Models\ExperienceView::where('user_id', $viewer->id)
-                ->whereIn('experience_id', $activeExps->pluck('id'))
-                ->pluck('experience_id')
+            $seenIds = \App\Models\PostcardView::where('user_id', $viewer->id)
+                ->whereIn('postcard_id', $activeExps->pluck('id'))
+                ->pluck('postcard_id')
                 ->toArray();
             $unseenCount = $activeExps->whereNotIn('id', $seenIds)->count();
         }
@@ -958,13 +978,27 @@ class ChatController extends Controller
                 'url' => route('event.show', $m->event->id),
                 'ticket_url' => route('payment.page', ['event' => $m->event->id, 'ticket_type' => 'regular', 'quantity' => 1]),
             ] : null,
-            'attachments' => $m->attachments?->map(fn($a) => [
-                'id' => $a->id,
-                'type' => $a->type,
-                'size' => $a->size,
-                'url' => route('messages.attachments.download', $a->id),
-                'view_url' => route('messages.attachments.view', $a->id),
-            ])->all() ?? [],
+            'attachments' => $m->attachments?->map(function ($a) use ($m) {
+                $mime = strtolower((string) ($a->type ?? ''));
+                $kind = match (true) {
+                    $m->type === 'voice' || $m->type === 'audio' => 'voice',
+                    $m->type === 'image' || str_starts_with($mime, 'image/') => 'image',
+                    $m->type === 'video' || str_starts_with($mime, 'video/') => 'video',
+                    str_starts_with($mime, 'audio/') => 'voice',
+                    default => 'document',
+                };
+                return [
+                    'id' => $a->id,
+                    'name' => $a->name ?: basename((string) $a->path),
+                    'type' => $a->type,
+                    'kind' => $kind,
+                    'size' => $a->size,
+                    'duration' => $a->duration_seconds !== null ? (int) $a->duration_seconds : null,
+                    'waveform' => is_array($a->waveform) ? array_values($a->waveform) : null,
+                    'url' => route('messages.attachments.download', $a->id),
+                    'view_url' => route('messages.attachments.view', $a->id),
+                ];
+            })->all() ?? [],
             'reactions' => $m->relationLoaded('reactions')
                 ? $m->reactions->groupBy('emoji')->map(fn($items, $emoji) => [
                     'emoji' => $emoji,

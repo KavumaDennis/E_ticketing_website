@@ -22,8 +22,8 @@ class TagController extends Controller
             ->take(20)
             ->get();
 
-        $trends = Trend::where('title', 'like', "%{$tag}%")
-            ->orWhere('body', 'like', "%{$needle}%")
+        $trends = Trend::where('caption', 'like', "%{$tag}%")
+            ->orWhere('caption', 'like', "%{$needle}%")
             ->latest()
             ->with('user')
             ->take(20)

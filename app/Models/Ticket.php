@@ -42,4 +42,34 @@ class Ticket extends Model
     {
         return $this->hasOne(TicketTransfer::class)->where('status', 'accepted')->latestOfMany();
     }
+
+    public function checkIns()
+    {
+        return $this->hasMany(TicketCheckIn::class);
+    }
+
+    public function checkIn()
+    {
+        return $this->hasOne(TicketCheckIn::class);
+    }
+
+    /**
+     * The current holder. A completed transfer reparents the ticket onto the
+     * recipient's purchase, so this follows the ticket rather than the original buyer.
+     */
+    public function holder(): ?User
+    {
+        $purchase = $this->purchase;
+
+        if (! $purchase || $purchase->user_id === null) {
+            return null;
+        }
+
+        return User::find($purchase->user_id);
+    }
+
+    public function isCheckedIn(): bool
+    {
+        return $this->checkIns()->exists();
+    }
 }

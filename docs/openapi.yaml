@@ -435,6 +435,276 @@ paths:
           description: Conversation ready.
         '403':
           description: Forbidden.
+  /rewards/me:
+    get:
+      summary: Token balance, reputation score, recent activity.
+      tags: [Rewards]
+      responses:
+        '200':
+          description: Rewards summary.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /rewards/quote:
+    get:
+      summary: Token side of a checkout quote (server applies the cap).
+      tags: [Rewards]
+      responses:
+        '200':
+          description: Reward quote.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /posts:
+    get:
+      summary: Active (non-expired) social feed.
+      tags: [Social]
+      responses:
+        '200':
+          description: Paginated posts.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      summary: Create a post (45-min expiry, server-generated).
+      tags: [Social]
+      responses:
+        '201':
+          description: Post created.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /posts/{id}:
+    get:
+      summary: Post detail (view access required).
+      tags: [Social]
+      responses:
+        '200':
+          description: Post.
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      summary: Delete own post.
+      tags: [Social]
+      responses:
+        '204':
+          description: Deleted.
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /posts/{id}/like:
+    post:
+      summary: Toggle like (unique per user).
+      tags: [Social]
+      responses:
+        '200':
+          description: Like toggled.
+  /posts/{id}/comments:
+    get:
+      summary: Paginated comments.
+      tags: [Social]
+      responses:
+        '200':
+          description: Comments.
+    post:
+      summary: Add a comment or reply.
+      tags: [Social]
+      responses:
+        '201':
+          description: Comment added.
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /posts/{id}/repost:
+    post:
+      summary: 24h repost preserving original attribution.
+      tags: [Social]
+      responses:
+        '201':
+          description: Reposted.
+    delete:
+      summary: Remove own repost.
+      tags: [Social]
+      responses:
+        '200':
+          description: Repost removed.
+  /hashtags:
+    get:
+      summary: Hashtag prefix search (normalized).
+      tags: [Social]
+      responses:
+        '200':
+          description: Hashtags.
+  /hashtags/{tag}/feed:
+    get:
+      summary: Active posts carrying a hashtag.
+      tags: [Social]
+      responses:
+        '200':
+          description: Tag feed.
+  /users/{id}/memories:
+    get:
+      summary: Recaps + paid-attendance events.
+      tags: [Social]
+      responses:
+        '200':
+          description: Memories.
+  /my-day/reminders:
+    get:
+      summary: Reminder preferences.
+      tags: [MyDay]
+      responses:
+        '200':
+          description: Preferences.
+    put:
+      summary: Update reminder preferences.
+      tags: [MyDay]
+      responses:
+        '200':
+          description: Preferences updated.
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /events/{id}/match/availability:
+    post:
+      summary: Opt into Event Match for an event.
+      tags: [Match]
+      responses:
+        '200':
+          description: Availability updated.
+    delete:
+      summary: Withdraw Event Match availability.
+      tags: [Match]
+      responses:
+        '200':
+          description: Withdrawn.
+  /events/{id}/match/browse:
+    get:
+      summary: Browse opted-in attendees (must be opted in).
+      tags: [Match]
+      responses:
+        '200':
+          description: Attendees.
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /events/{id}/match/requests:
+    post:
+      summary: Send an approve-first match request.
+      tags: [Match]
+      responses:
+        '201':
+          description: Request sent.
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /match/requests/incoming:
+    get:
+      summary: Incoming pending match requests.
+      tags: [Match]
+      responses:
+        '200':
+          description: Requests.
+  /match/requests/{id}/decide:
+    post:
+      summary: Accept or decline an incoming request.
+      tags: [Match]
+      responses:
+        '200':
+          description: Decided (accept returns conversation_id).
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /match/requests/{id}/cancel:
+    post:
+      summary: Cancel own pending request.
+      tags: [Match]
+      responses:
+        '200':
+          description: Canceled.
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /match/requests/{id}/report:
+    post:
+      summary: Report a match request for moderation.
+      tags: [Match]
+      responses:
+        '200':
+          description: Report received.
+  /events/{id}/attendees:
+    get:
+      summary: Privacy-aware attendee counts + opt-ins.
+      tags: [Events]
+      responses:
+        '200':
+          description: Attendees.
+  /ticket-transfers:
+    get:
+      summary: Transfers involving the viewer.
+      tags: [Tickets]
+      responses:
+        '200':
+          description: Transfers.
+  /ticket-transfers/{id}/accept:
+    post:
+      summary: Recipient accepts a transfer (transactional).
+      tags: [Tickets]
+      responses:
+        '200':
+          description: Transfer accepted.
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /ticket-transfers/{id}/decline:
+    post:
+      summary: Recipient declines a transfer.
+      tags: [Tickets]
+      responses:
+        '200':
+          description: Transfer declined.
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /places:
+    get:
+      summary: Search places and venues.
+      tags: [Places]
+      responses:
+        '200':
+          description: Paginated places.
+  /places/{id}:
+    get:
+      summary: Place detail.
+      tags: [Places]
+      responses:
+        '200':
+          description: Place.
+        '404': { $ref: '#/components/responses/NotFound' }
+  /places/{id}/claim:
+    post:
+      summary: Submit a venue-claim request (pending review).
+      tags: [Places]
+      responses:
+        '201':
+          description: Claim submitted.
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /daily-plans:
+    get:
+      summary: Daily plans (visibility-respecting).
+      tags: [Places]
+      responses:
+        '200':
+          description: Plans.
+    post:
+      summary: Create a daily plan.
+      tags: [Places]
+      responses:
+        '201':
+          description: Plan created.
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /daily-plans/{id}:
+    put:
+      summary: Update own plan.
+      tags: [Places]
+      responses:
+        '200':
+          description: Plan updated.
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      summary: Delete own plan.
+      tags: [Places]
+      responses:
+        '204':
+          description: Deleted.
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /users/search:
+    get:
+      summary: Privacy-safe user search (public profiles only).
+      tags: [Users]
+      responses:
+        '200':
+          description: Users.
+        '422': { $ref: '#/components/responses/Unprocessable' }
 tags:
   - name: Auth
   - name: Events
@@ -442,3 +712,9 @@ tags:
   - name: Payments
   - name: Notifications
   - name: Messages
+  - name: Rewards
+  - name: Social
+  - name: MyDay
+  - name: Match
+  - name: Places
+  - name: Users

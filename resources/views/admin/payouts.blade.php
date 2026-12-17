@@ -7,20 +7,19 @@
 
 
         {{-- Payout Requests Table --}}
-        <div class="bg-green-400/10 border-zinc-800 overflow-hidden border">
-            <div class="p-3 border-b border-zinc-800 flex justify-between items-center">
+        <div class="admin-card overflow-hidden">
+            <div class="px-6 py-4 border-b border-emerald-400/10 flex flex-wrap justify-between items-center gap-3">
                 <div>
-                    <h2 class="text-xl font-bold text-white uppercase tracking-tighter">Pending Payouts</h2>
-
+                    <h2 class="text-base font-semibold text-white">Organizer Payout Requests</h2>
+                    <p class="text-xs text-zinc-500 mt-0.5">Review and settle organizer earnings</p>
                 </div>
-                <div class="flex items-center gap-5">
-                    <div
-                        class="bg-orange-400/10 px-4 py-1.5 rounded-lg border border-orange-400/20 text-orange-400 text-[10px] font-bold uppercase tracking-widest">
-                        UGX {{ number_format($requests->where('status', 'pending')->sum('amount')) }}
+                <div class="flex items-center gap-3">
+                    <div class="bg-orange-500/10 px-3.5 py-1.5 rounded-lg border border-orange-500/20 text-orange-400 text-xs font-semibold tabular-nums">
+                        Pending: UGX {{ number_format($requests->where('status', 'pending')->sum('amount')) }}
                     </div>
-                    <div class="text-xs text-zinc-600">{{ $requests->where('status', 'pending')->count() }} active
-                        requests
-                    </div>
+                    <a href="{{ route('admin.marketing', ['tab' => 'payouts']) }}" class="px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/10 border border-white/10 text-xs text-zinc-300 transition">
+                        Promoter Payouts →
+                    </a>
                 </div>
             </div>
             <div class="overflow-x-auto">
@@ -70,11 +69,10 @@
 
                                             {{-- Simple Action Modal --}}
                                             <div x-show="open" x-cloak @click.away="open = false"
-                                                class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+                                                class="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
                                                 <div
-                                                    class="bg-black/85 bg-[url(/public/bg-img.png)] bg-cover bg-center bg-fixed  bg-blend-multiply border-t-4 border-t-orange-400 border border-green-400/30 backdrop-blur-[1px]  p-6 w-full max-w-md text-left shadow-2xl">
-                                                    <h3 class="text-lg font-bold text-white mb-4">Process Payout Request
-                                                    </h3>
+                                                    class="bg-[#08170f] border border-emerald-400/20 rounded-3xl p-6 w-full max-w-md text-left shadow-2xl">
+                                                    <h3 class="text-base font-semibold text-white mb-4">Process Payout Request</h3>
                                                     <form action="{{ route('admin.payouts.update-status', $req->id) }}"
                                                         method="POST">
                                                         @csrf

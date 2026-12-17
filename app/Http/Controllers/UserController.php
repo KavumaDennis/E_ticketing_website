@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\UserFollow;
-use App\Models\Experience;
-use App\Models\ExperienceView;
+use App\Models\Postcard;
+use App\Models\PostcardView;
 use Illuminate\Support\Facades\Auth;
 
 use Illuminate\Http\Request;
@@ -28,18 +28,18 @@ class UserController extends Controller
         $followers = $user->followers()->with('follower')->get(); // people following this user
         $following = $user->following()->with('following')->get(); // people this user is following
 
-        Experience::where('expires_at', '<=', now())->delete();
-
-        $experiences = Experience::where('user_id', $user->id)
+        $experiences = Postcard::with('media')
+            ->where('user_id', $user->id)
+            ->where('kind', Postcard::KIND_EXPERIENCE)
             ->active()
             ->latest()
             ->get();
 
         $seenExperienceIds = [];
         if ($authUserId) {
-            $seenExperienceIds = ExperienceView::where('user_id', $authUserId)
-                ->whereIn('experience_id', $experiences->pluck('id'))
-                ->pluck('experience_id')
+            $seenExperienceIds = PostcardView::where('user_id', $authUserId)
+                ->whereIn('postcard_id', $experiences->pluck('id'))
+                ->pluck('postcard_id')
                 ->toArray();
         }
 

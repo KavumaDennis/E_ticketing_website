@@ -76,12 +76,19 @@ return [
     |--------------------------------------------------------------------------
     */
     'supported_currencies' => [
-        'UGX',
         'USD',
-        'KES',
-        'TZS',
         'EUR',
         'GBP',
+        'CAD',
+        'AUD',
+        'NGN',
+        'KES',
+        'TZS',
+        'ZAR',
+        'GHS',
+        'RWF',
+        'AED',
+        'UGX',
     ],
     'fx' => [
         'provider' => env('FX_PROVIDER', 'exchangerate.host'),

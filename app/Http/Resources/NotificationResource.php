@@ -13,8 +13,13 @@ class NotificationResource
             'title' => $notification->title,
             'message' => $notification->message,
             'type' => $notification->type,
+            'kind' => $notification->kind,
+            'actor' => UserResource::public($notification->actor),
+            'data' => $notification->data ?? (object) [],
             'related_id' => $notification->related_id,
-            'related_type' => $notification->related_type,
+            // A short, client-safe pointer (Postcard, Event, DailyPlan, ...) — the PHP class
+            // name stays server-side so the app never has to know about it.
+            'subject' => $notification->related_type ? class_basename($notification->related_type) : null,
             'action_url' => $notification->action_url,
             'read_at' => optional($notification->read_at)->toIso8601String(),
             'is_read' => (bool) $notification->read_at,

@@ -58,13 +58,13 @@
                             <video src="{{ $trend->first_media_url }}" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all" autoplay muted loop playsinline></video>
                             @else
                             <img src="{{ $trend->first_media_url }}" 
-                                 class="w-full h-full object-cover transition-all" alt="{{ $trend->title }}">
+                                 class="w-full h-full object-cover transition-all" alt="{{ $trend->caption }}">
                             @endif
                         </div>
-                        <h4 class="text-white/80 font-bold text-sm line-clamp-1 mb-2">{{ $trend->title }}</h4>
+                        <h4 class="text-white/80 font-bold text-sm line-clamp-1 mb-2">{{ $trend->caption }}</h4>
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex gap-1">
-                                <button onclick='openEditModal({!! json_encode(["id" => $trend->id, "title" => $trend->title, "body" => $trend->body]) !!})' class="size-7 rounded-lg flex items-center justify-center bg-orange-400 text-black transition-all">
+                                <button onclick='openEditModal({!! json_encode(["id" => $trend->id, "caption" => $trend->caption]) !!})' class="size-7 rounded-lg flex items-center justify-center bg-orange-400 text-black transition-all">
                                     <i class="fa-solid fa-pen-to-square text-[10px]"></i>
                                 </button>
                                 <form action="{{ route('trends.destroy', $trend->id) }}" method="POST" onsubmit="return confirm('Delete this trend?')">
@@ -156,14 +156,9 @@
             @csrf
             @method('PUT')
             <div>
-                <label class="block text-[10px] uppercase tracking-widest text-zinc-500 font-bold mb-1.5 ml-1">Title</label>
-                <input type="text" id="edit_title" name="title" 
-                       class="w-full p-3 rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70" required>
-            </div>
-            <div>
-                <label class="block text-[10px] uppercase tracking-widest text-zinc-500 font-bold mb-1.5 ml-1">Body</label>
-                <textarea id="edit_body" name="body" rows="4"
-                          class="w-full p-3 rounded-lg bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70"></textarea>
+                <label class="block text-[10px] uppercase tracking-widest text-zinc-500 font-bold mb-1.5 ml-1">Caption</label>
+                <textarea id="edit_caption" name="caption" rows="4" 
+                       class="w-full p-3 rounded-xl bg-white/5 outline outline-white/20 backdrop-blur-4xl text-orange-400/70 text-sm font-semibold placeholder-orange-400/70" required></textarea>
             </div>
             <div>
                 <label class="block text-[10px] uppercase tracking-widest text-zinc-500 font-bold mb-1.5 ml-1">Replace Media (Optional)</label>
@@ -483,8 +478,8 @@
 
     // --- MODAL LOGIC ---
     window.openEditModal = function (trend) {
-        document.getElementById("edit_title").value = trend.title ?? "";
-        document.getElementById("edit_body").value = trend.body ?? "";
+        document.getElementById("edit_caption").value = trend.caption ?? "";
+
         document.getElementById("editForm").action = "/trends/" + trend.id;
         document.getElementById("editModal").classList.remove("hidden");
     }

@@ -440,7 +440,7 @@
                                 </template>
 
                                 <div
-                                    :class="msg.sender_id === {{ auth()->id() }} ? 'flex justify-end' : 'flex justify-start'">
+                                    :class="Number(msg.sender_id) === {{ auth()->id() ?? 0 }} ? 'flex justify-end' : 'flex justify-start'">
                                     <div :class="messageShellClass(msg)">
                                         <div
                                             class="absolute -top-4 right-2 hidden group-hover:flex items-center gap-1 bg-black/70 border border-white/10 rounded-full px-2 py-1">
@@ -458,8 +458,8 @@
                                                 </div>
                                             </div>
                                         </template>
-                                        <template x-if="msg.type === 'text'">
-                                            <p class="text-sm leading-relaxed" x-text="msg.body"></p>
+                                        <template x-if="msg.type === 'text' || msg.type === 'system' || msg.type === 'call' || msg.type === 'location'">
+                                            <p class="text-sm font-medium leading-relaxed whitespace-pre-wrap" x-text="msg.body || (msg.type === 'call' ? 'Call' : '')"></p>
                                         </template>
                                         <template x-if="msg.type === 'event_recommendation'">
                                             <div class="flex flex-col gap-2">
@@ -530,12 +530,12 @@
                                                         </template>
 
                                                         <template x-if="isVoiceAttachment(a, msg)">
-                                                            <div class="w-[284px] max-w-full rounded-2xl h-fit bg-purple-400/30 border border-purple-400/50 text-white px-3 py-2 shadow-lg overflow-hidden"
-                                                                x-data="voiceNotePlayer(a.view_url || a.url)">
+                                                            <div class="w-[284px] max-w-full rounded-2xl h-fit bg-black/35 text-white px-3 py-2.5 overflow-hidden"
+                                                                x-data="voiceNotePlayer(a.view_url || a.url, a.duration || 0, a.waveform || null)">
                                                                 <div class="flex items-center gap-2.5">
                                                                     <button type="button" @click="toggle()"
-                                                                        class="size-8 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm">
-                                                                        <i class="fa-solid text-[11px] text-[#4f63f6]"
+                                                                        class="size-8 rounded-full bg-[#FF8904] flex items-center justify-center shrink-0 shadow-sm">
+                                                                        <i class="fa-solid text-[11px] text-black"
                                                                             :class="playing ? 'fa-pause' : 'fa-play'"></i>
                                                                     </button>
                                                                     <div class="flex-1 min-w-0">
@@ -544,8 +544,8 @@
                                                                             <template x-for="(h, i) in bars"
                                                                                 :key="i">
                                                                                 <div class="w-[3px] rounded-full transition-colors duration-150"
-                                                                                    :class="i <= activeBar ? 'bg-white' :
-                                                                                        'bg-white/65'"
+                                                                                    :class="i <= activeBar ? 'bg-[#FF8904]' :
+                                                                                        'bg-white/55'"
                                                                                     :style="`height:${h}px`">
                                                                                 </div>
                                                                             </template>
@@ -556,26 +556,22 @@
                                                                         </div>
                                                                     </div>
                                                                     <span
-                                                                        class="px-2.5 py-1 rounded-full bg-white text-[#4f63f6] text-[11px] font-bold font-mono shrink-0"
-                                                                        x-text="formatTime(duration || current || 0)"></span>
+                                                                        class="px-2 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-bold font-mono shrink-0"
+                                                                        x-text="formatTime(playing ? current : (duration || current || 0))"></span>
                                                                 </div>
-                                                                <button type="button"
-                                                                    class="mt-1 text-[11px] font-medium text-white hover:underline">
-                                                                    View transcription
-                                                                </button>
                                                             </div>
                                                         </template>
 
                                                         <template
                                                             x-if="!((a.type || '').startsWith('image/') || isVideoAttachment(a, msg) || isVoiceAttachment(a, msg))">
                                                             <a :href="a.url"
-                                                                class="flex items-center gap-3 p-2 border border-white/10 hover:border-orange-400/40 bg-black/20 transition">
+                                                                class="flex items-center gap-3 p-2.5 rounded-xl bg-black/25 hover:bg-black/40 transition">
                                                                 <div
-                                                                    class="size-9 rounded-xl bg-white/10 flex items-center justify-center">
+                                                                    class="size-9 rounded-xl bg-black/60 flex items-center justify-center">
                                                                     <i class="fa-solid fa-file-lines text-orange-400"></i>
                                                                 </div>
                                                                 <div class="min-w-0 flex-1">
-                                                                    <div class="text-xs font-bold truncate">Attachment
+                                                                    <div class="text-xs font-bold truncate" x-text="a.name || 'Document'">
                                                                     </div>
                                                                     <div class="text-[10px] font-mono opacity-60 truncate"
                                                                         x-text="a.type"></div>
@@ -584,6 +580,9 @@
                                                             </a>
                                                         </template>
                                                     </div>
+                                                </template>
+                                                <template x-if="msg.body && msg.type !== 'text' && msg.type !== 'location' && msg.type !== 'call' && msg.type !== 'system'">
+                                                    <p class="text-sm font-medium leading-relaxed whitespace-pre-wrap mt-1.5 px-1" x-text="msg.body"></p>
                                                 </template>
                                             </div>
                                         </template>
@@ -1016,34 +1015,41 @@
 
         @push('scripts')
             <script>
-                window.voiceNotePlayer = function(src) {
+                window.voiceNotePlayer = function(src, initialDuration = 0, rawWaveform = null) {
+                    const defaultBars = [13, 22, 30, 18, 33, 26, 20, 34, 28, 15, 24, 32, 19, 35, 27, 17, 31, 23, 29, 14, 25, 33, 21, 16, 30, 18, 27, 12];
+                    const parsedBars = Array.isArray(rawWaveform) && rawWaveform.length > 0
+                        ? rawWaveform.slice(0, 28).map(v => {
+                            const n = Number(v) || 0;
+                            const norm = n > 1 ? Math.min(1, n / 100) : Math.max(0, Math.min(1, n));
+                            return Math.max(8, Math.round(8 + norm * 26));
+                        })
+                        : defaultBars;
                     return {
                         src,
                         audio: null,
                         playing: false,
-                        duration: 0,
+                        duration: Number(initialDuration) || 0,
                         current: 0,
-                        bars: [13, 22, 30, 18, 33, 26, 20, 34, 28, 15, 24, 32, 19, 35, 27, 17, 31, 23, 29, 14, 25, 33, 21, 16,
-                            30, 18, 27, 12
-                        ],
+                        bars: parsedBars,
                         raf: null,
                         get remaining() {
                             return Math.max(0, (this.duration || 0) - (this.current || 0));
                         },
                         get activeBar() {
                             if (!this.duration) return -1;
-                            return Math.min(this.bars.length - 1, Math.floor((this.current / this.duration) * this.bars
-                                .length));
+                            return Math.min(this.bars.length - 1, Math.floor((this.current / this.duration) * this.bars.length));
                         },
                         init() {
                             this.audio = new Audio(this.src);
                             this.audio.preload = 'metadata';
                             this.audio.addEventListener('loadedmetadata', () => {
-                                this.duration = this.audio.duration || 0;
+                                if (Number.isFinite(this.audio.duration) && this.audio.duration > 0) {
+                                    this.duration = this.audio.duration;
+                                }
                             });
                             this.audio.addEventListener('ended', () => {
                                 this.playing = false;
-                                this.current = this.duration || 0;
+                                this.current = 0;
                                 cancelAnimationFrame(this.raf);
                             });
                         },
@@ -1055,7 +1061,10 @@
                                 cancelAnimationFrame(this.raf);
                                 return;
                             }
-                            this.audio.play();
+                            const p = this.audio.play();
+                            if (p && typeof p.catch === 'function') {
+                                p.catch(() => { this.playing = false; });
+                            }
                             this.playing = true;
                             this.tick();
                         },
@@ -1691,17 +1700,21 @@
 
                         isVoiceAttachment(a, msg) {
                             const mime = (a?.type || '').toLowerCase();
+                            const name = (a?.name || '').toLowerCase();
                             const body = (msg?.body || '').toLowerCase();
-                            return msg?.type === 'voice' ||
+                            return a?.kind === 'voice' ||
+                                msg?.type === 'voice' ||
+                                msg?.type === 'audio' ||
                                 mime.startsWith('audio/') ||
                                 mime.includes('ogg') ||
                                 mime.includes('webm') ||
+                                /\.(m4a|aac|mp3|wav|ogg|opus|3gp|amr)$/.test(name) ||
                                 body.includes('voice-note');
                         },
 
                         isVideoAttachment(a, msg) {
                             const mime = (a?.type || '').toLowerCase();
-                            return mime.startsWith('video/') && !this.isVoiceAttachment(a, msg);
+                            return (a?.kind === 'video' || mime.startsWith('video/')) && !this.isVoiceAttachment(a, msg);
                         },
 
                         shouldShowDateSeparator(idx) {
@@ -2041,13 +2054,21 @@
 
                         messageShellClass(msg) {
                             const isMine = (Number(msg.sender_id) === {{ auth()->id() ?? 0 }});
-                            const baseClasses = 'max-w-[78%] p-2 relative group break-words ';
+                            const atts = msg.attachments || [];
+                            const isPlainVisualMedia = atts.length > 0 && atts.every(a =>
+                                (a?.kind === 'image' || a?.kind === 'video' || (a?.type || '').startsWith('image/') || this.isVideoAttachment(a, msg)) &&
+                                !this.isVoiceAttachment(a, msg)
+                            );
+                            if (isPlainVisualMedia) {
+                                return 'max-w-[78%] relative group break-words rounded-2xl overflow-hidden text-white';
+                            }
+                            const baseClasses = 'max-w-[78%] px-4 py-2.5 relative group break-words ';
                             if (isMine) {
                                 return baseClasses +
-                                    'bg-white/10 border border-orange-400/30 text-orange-400/70 rounded-xl rounded-br-none';
+                                    'bg-[#FF8904] text-black rounded-[22px] rounded-br-md';
                             } else {
                                 return baseClasses +
-                                    'bg-white/10 border border-green-400/30 text-green-400/70 rounded-xl rounded-bl-none';
+                                    'bg-[#05df72]/10 text-white rounded-[22px] rounded-bl-md';
                             }
                         },
 

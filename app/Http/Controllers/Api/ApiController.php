@@ -37,6 +37,18 @@ abstract class ApiController extends Controller
     }
 
     /**
+     * Error / validation failure response envelope.
+     */
+    protected function fail(string $message = '', array $errors = [], int $status = 422): JsonResponse
+    {
+        return Response::json([
+            'success' => false,
+            'message' => $message,
+            'errors' => $errors,
+        ], $status);
+    }
+
+    /**
      * Successful response with no content (204).
      */
     protected function noContent(): JsonResponse

@@ -27,7 +27,7 @@
                         <div class="flex items-center gap-3">
                             <x-user-avatar :user="$trend->user" size="w-10 h-10 rounded-full object-cover" />
                             <div>
-                                <p class="text-white/80 font-medium">{{ $trend->title }}</p>
+                                <p class="text-white/80 font-medium">{{ $trend->caption }}</p>
                                 <p class="text-white/40 text-xs">{{ $trend->user->first_name }} {{ $trend->user->last_name }}</p>
                             </div>
                         </div>

@@ -37,7 +37,7 @@ class CheckTrendingStatus extends Command
 
             // If meaningful activity detected
             if ($velocity >= 5) {
-                $this->info("Trend resurfacing: {$trend->title}");
+                $this->info("Trend resurfacing: {$trend->caption}");
 
                 // Notify users who previously liked/commented but not recently
                 $previousEngagers = $trend->likes()
@@ -51,7 +51,7 @@ class CheckTrendingStatus extends Command
                     $notificationService->send(
                         $user,
                         "Trending Again 🔥",
-                        "A trend you liked, '{$trend->title}', is heating up again with new activity!",
+                        "A trend you liked, '{$trend->caption}', is heating up again with new activity!",
                         "info",
                         $trend,
                         route('trends.show', $trend->id)

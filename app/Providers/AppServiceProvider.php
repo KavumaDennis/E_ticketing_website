@@ -25,7 +25,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \App\Models\Event::observe(\App\Observers\EventObserver::class);
         \App\Models\TicketPurchase::observe(\App\Observers\TicketPurchaseObserver::class);
+        \App\Models\TicketCheckIn::observe(\App\Observers\TicketCheckInObserver::class);
         \App\Models\Trend::observe(\App\Observers\TrendObserver::class);
     }
 }

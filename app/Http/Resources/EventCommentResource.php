@@ -18,8 +18,15 @@ class EventCommentResource
             'parent_id' => $comment->parent_id ? (int) $comment->parent_id : null,
             'user' => UserResource::one($comment->relationLoaded('user') ? $comment->user : $comment->user()->first()),
             'comment' => $comment->comment,
-            'likes_count' => (int) $comment->likes()->count(),
-            'is_liked' => (bool) ($viewer && $comment->likes()->where('user_id', $viewer->id)->exists()),
+            'likes_count' => $comment->relationLoaded('likes')
+                ? $comment->likes->count()
+                : (int) $comment->likes()->count(),
+            'is_liked' => (bool) ($viewer && ($comment->relationLoaded('likes')
+                ? $comment->likes->contains('user_id', $viewer->id)
+                : $comment->likes()->where('user_id', $viewer->id)->exists())),
+            'replies_count' => $comment->relationLoaded('replies')
+                ? $comment->replies->count()
+                : (int) $comment->replies()->count(),
             'created_at' => optional($comment->created_at)->toIso8601String(),
         ];
     }
